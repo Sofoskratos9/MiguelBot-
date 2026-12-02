@@ -36,8 +36,8 @@ export interface ExamSourcesSnapshot {
 }
 
 export const EXAM_SOURCES_SNAPSHOT: ExamSourcesSnapshot = {
-  lastSyncedIso: '2026-11-18T04:30:00.000Z',
-  lastSyncedLabel: 'Noviembre 2026',
+  lastSyncedIso: "2026-12-02T06:56:54.311Z",
+  lastSyncedLabel: "Diciembre 2026",
   sourceMode: 'ceneval-uaa-official-sync',
   officialUrls: {
     cenevalExaniII: 'https://ceneval.edu.mx/examenes-ingreso-exani_ii/',
@@ -68,18 +68,18 @@ export const EXAM_SOURCES_SNAPSHOT: ExamSourcesSnapshot = {
   },
   liveBulletins: [
     {
-      source: 'CENEVAL',
-      title: 'Nivel Superior EXANI-II — Estructura oficial vigente (3 opciones, 4.5 h)',
-      url: 'https://ceneval.edu.mx/examenes-ingreso-exani_ii/',
-      checkedAtIso: '2026-11-18T04:30:00.000Z',
-      note: 'Estructura verificada: Áreas transversales (30+30+30), 2 módulos de conocimientos específicos (24+24 o Premedicina 48) e inglés diagnóstico (30).',
+      "source": "CENEVAL",
+      "title": "Nivel Superior EXANI II - Ceneval",
+      "url": "https://ceneval.edu.mx/examenes-ingreso-exani_ii/",
+      "checkedAtIso": "2026-12-02T06:56:54.311Z",
+      "note": "Confirmado en ceneval.edu.mx (Comprensión Lectora, Redacción Indirecta, Pensamiento Matemático, Módulos disciplinares + Premedicina). Formato de 3 opciones de respuesta, hasta 4.5 h y escala 700-1,300 pts."
     },
     {
-      source: 'UAA',
-      title: 'Portal de Aspirantes UAA — Convocatoria Única Anual de Licenciatura',
-      url: 'https://www.uaa.mx/portal/aspirantes/',
-      checkedAtIso: '2026-11-18T04:30:00.000Z',
-      note: 'Proceso anual presencial mediante EXANI-II de CENEVAL con selección de primera y segunda opción de carrera.',
-    },
+      "source": "UAA",
+      "title": "Portal de Aspirantes UAA — Convocatoria Única Anual de Licenciatura",
+      "url": "https://www.uaa.mx/portal/aspirantes/",
+      "checkedAtIso": "2026-12-02T06:56:54.311Z",
+      "note": "Proceso anual presencial mediante EXANI-II de CENEVAL con selección de primera y segunda opción de carrera."
+    }
   ],
 };
