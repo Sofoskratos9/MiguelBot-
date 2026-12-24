@@ -1,4 +1,5 @@
 import { isValidProductId, type ProductId } from './_catalog.js';
+import { isPraxosCoreConfigured, redeemPraxosAccessCode } from './_praxosCore.js';
 import {
   createAccessToken,
   parseJsonBody,
@@ -93,18 +94,44 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   if (body.provider === 'code') {
-    const rawCodes = (process.env.KIT_ACCESS_CODES || '').trim();
     const candidate = (body.accessCode || '').trim();
     const requestedProduct: ProductId = isValidProductId(body.productId) ? body.productId : 'reactivos-pack';
 
-    if (!rawCodes) {
-      return res.status(503).json({
-        verified: false,
-        error: 'Los códigos de acceso no están habilitados en este servidor.',
-      });
-    }
     if (!candidate) {
       return res.status(400).json({ verified: false, error: 'Ingresa un código de acceso válido.' });
+    }
+
+    // Preferred path: revocable, hashed, usage-limited codes in praxos-core (Supabase).
+    if (isPraxosCoreConfigured()) {
+      const redeem = await redeemPraxosAccessCode(candidate, 'miguel-bot', requestedProduct);
+      if (!redeem.ok) {
+        return res.status(redeem.status).json({
+          verified: false,
+          error: redeem.error || 'Código de acceso no autorizado.',
+        });
+      }
+      const token = createAccessToken(`praxos-code:${redeem.codeId}`, requestedProduct);
+      if (!token) {
+        return res.status(503).json({ verified: false, error: 'Falta DOWNLOAD_TOKEN_SECRET en el servidor.' });
+      }
+      return res.status(200).json({
+        verified: true,
+        token,
+        productId: requestedProduct,
+        source: 'praxos-core',
+      });
+    }
+
+    // Controlled legacy fallback: allowed outside production or only when explicitly opted in.
+    const isProduction = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
+    const allowLegacy = !isProduction || process.env.ALLOW_LEGACY_KIT_CODES === '1';
+    const rawCodes = (process.env.KIT_ACCESS_CODES || '').trim();
+
+    if (!allowLegacy || !rawCodes) {
+      return res.status(503).json({
+        verified: false,
+        error: 'La validación de códigos requiere praxos-core configurado en el servidor.',
+      });
     }
 
     const validCodes = rawCodes
@@ -121,7 +148,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!token) {
       return res.status(503).json({ verified: false, error: 'Falta DOWNLOAD_TOKEN_SECRET en el servidor.' });
     }
-    return res.status(200).json({ verified: true, token, productId: requestedProduct });
+    return res.status(200).json({ verified: true, token, productId: requestedProduct, source: 'legacy-env' });
   }
 
   return res.status(400).json({ verified: false, error: 'Método de verificación no soportado.' });
