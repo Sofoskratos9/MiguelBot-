@@ -1,72 +1,69 @@
 :root {
-  /* NEFTALÍ · SISTEMA-VISUAL.md (17 nov 2026). Paleta exacta.
-     Terracota/ocre/salvia/azul: solo acentos, nunca texto ni fondo.
-     Tinta #2B2B26: solo trazo de ilustración, nunca texto de interfaz.
-     Una sola familia: sans grotesca de sistema, sin serif, sin manuscrita. */
+  /* PRAXOS · MENTORALIS — Tema oscuro unificado (#090A0F / #111622 / #38BDF8). */
   --neftali-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --neftali-cream: #F5F1EA;
-  --neftali-cream-paper: #FBF8F1;
-  --neftali-cream-deep: #EFE7D8;
-  --neftali-green: #14532D;
-  --neftali-green-deep: #0E3B20;
-  --neftali-green-mid: #2E6B45;
-  --neftali-terracotta: #C96F4A;
-  --neftali-terracotta-deep: #A8542F;
-  --neftali-ochre: #D9A441;
-  --neftali-sage: #8AA899;
-  --neftali-slate-blue: #6B8CAE;
-  --neftali-ink: #2B2B26;
+  --neftali-cream: #090A0F;
+  --neftali-cream-paper: #111622;
+  --neftali-cream-deep: #161D2C;
+  --neftali-green: #38BDF8;
+  --neftali-green-deep: #0EA5E9;
+  --neftali-green-mid: #7DD3FC;
+  --neftali-terracotta: #38BDF8;
+  --neftali-terracotta-deep: #0EA5E9;
+  --neftali-ochre: #38BDF8;
+  --neftali-sage: #64748B;
+  --neftali-slate-blue: #38BDF8;
+  --neftali-ink: #F8FAFC;
   --neftali-radius-card: 12px;
   --neftali-radius-button: 10px;
-  --neftali-border: 2px solid #14532D;
-  --neftali-divider: 3px solid #14532D;
+  --neftali-border: 1px solid rgba(255, 255, 255, 0.12);
+  --neftali-divider: 1px solid rgba(56, 189, 248, 0.25);
 
-  /* Alias heredados: apuntan a la paleta NEFTALÍ (nunca a tinta ni a dorado). */
-  --neftali-cream-soft: #FBF8F1;
-  --neftali-paper: #FBF8F1;
-  --neftali-green-btn: #14532D;
-  --neftali-terra: #C96F4A;
-  --neftali-terra-deep: #A8542F;
-  --neftali-terra-soft: #FBE9DC;
-  --neftali-ink-soft: #2E6B45;
-  --neftali-line: #EFE7D8;
+  /* Alias heredados mapeados a la paleta oscura Praxos */
+  --neftali-cream-soft: #111622;
+  --neftali-paper: #111622;
+  --neftali-green-btn: #38BDF8;
+  --neftali-terra: #38BDF8;
+  --neftali-terra-deep: #0EA5E9;
+  --neftali-terra-soft: rgba(56, 189, 248, 0.12);
+  --neftali-ink-soft: #94A3B8;
+  --neftali-line: rgba(255, 255, 255, 0.09);
 
-  --bg-paper: #F5F1EA;
-  --bg-paper-alt: #EFE7D8;
-  --bg-sheet: #FBF8F1;
-  --bg-sheet-hover: #FBF8F1;
-  --bg-obsidian: #F5F1EA;
-  --bg-elevated: #FBF8F1;
-  --bg-card: #FBF8F1;
-  --bg-card-hover: #FBF8F1;
+  --bg-paper: #090A0F;
+  --bg-paper-alt: #0D111A;
+  --bg-sheet: #111622;
+  --bg-sheet-hover: #161D2C;
+  --bg-obsidian: #090A0F;
+  --bg-elevated: #111622;
+  --bg-card: #111622;
+  --bg-card-hover: #161D2C;
 
-  --ink-900: #14532D;
-  --ink-800: #0E3B20;
-  --ink-700: #2E6B45;
+  --ink-900: #F8FAFC;
+  --ink-800: #E2E8F0;
+  --ink-700: #94A3B8;
 
-  --gold-500: #C96F4A;
-  --gold-400: #2E6B45;
-  --gold-300: #14532D;
-  --gold-wash: #FBE9DC;
+  --gold-500: #38BDF8;
+  --gold-400: #7DD3FC;
+  --gold-300: #E0F2FE;
+  --gold-wash: rgba(56, 189, 248, 0.14);
 
-  --emerald-500: #14532D;
-  --emerald-400: #0E3B20;
-  --emerald-wash: #E7EFE8;
+  --emerald-500: #10B981;
+  --emerald-400: #6EE7B7;
+  --emerald-wash: rgba(16, 185, 129, 0.14);
 
-  --slate-500: #6B8CAE;
-  --slate-wash: #EAF0F5;
+  --slate-500: #64748B;
+  --slate-wash: rgba(255, 255, 255, 0.05);
 
-  --amber-400: #2E6B45;
-  --red-400: #B24432;
-  --red-wash: #FCECEB;
+  --amber-400: #FCD34D;
+  --red-400: #FCA5A5;
+  --red-wash: rgba(239, 68, 68, 0.14);
 
-  --border-subtle: #EFE7D8;
-  --border-strong: #14532D;
-  --border-gold: #EAC9B5;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-gold: rgba(56, 189, 248, 0.34);
 
-  --text-primary: #14532D;
-  --text-secondary: #2E6B45;
-  --text-muted: #2E6B45;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
 
   --font-body: var(--neftali-font);
   --font-serif: var(--neftali-font);
@@ -78,9 +75,9 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
 
-  --shadow-sheet: 0 1px 2px rgba(20, 83, 45, 0.04), 0 10px 26px -14px rgba(20, 83, 45, 0.12);
-  --shadow-lift: 0 4px 10px rgba(20, 83, 45, 0.06), 0 18px 34px -16px rgba(20, 83, 45, 0.14);
-  --shadow-modal: 0 24px 56px -12px rgba(20, 83, 45, 0.24);
+  --shadow-sheet: 0 2px 10px rgba(0, 0, 0, 0.35), 0 12px 28px -12px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 6px 18px rgba(0, 0, 0, 0.42), 0 20px 38px -14px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.72);
   --ease-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -97,8 +94,11 @@ body {
   min-height: 100%;
   font-family: var(--font-body);
   color: var(--text-primary);
+  color-scheme: dark;
   background-color: var(--bg-paper);
-  background-image: none;
+  background-image:
+    radial-gradient(ellipse 80% 48% at 15% -10%, rgba(29, 78, 216, 0.16), transparent 60%),
+    radial-gradient(ellipse 65% 42% at 85% 0%, rgba(56, 189, 248, 0.09), transparent 55%);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -156,10 +156,10 @@ body::before {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(251, 248, 241, 0.92);
+  background: rgba(9, 10, 15, 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
 }
 
 .top-navbar-inner {
@@ -194,12 +194,12 @@ body::before {
   width: 38px;
   height: 38px;
   border-radius: 9px;
-  border: 1px solid var(--ink-900);
-  background: var(--ink-900);
-  color: #f6e7c6;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: linear-gradient(135deg, #1d4ed8 0%, #38bdf8 100%);
+  color: #090a0f;
   font-family: var(--font-serif);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -350,57 +350,55 @@ body::before {
   border-radius: 8px;
 }
 
-/* Primario NEFTALÍ: verde oscuro, texto blanco. Nunca terracota ni dorado. */
 .btn-gold {
-  background: var(--neftali-green);
-  color: #ffffff;
+  background: #38bdf8;
+  color: #090a0f;
   font-weight: 700;
-  border: 2px solid var(--neftali-green);
+  border: 1px solid #7dd3fc;
   border-radius: var(--neftali-radius-button);
-  box-shadow: 0 4px 12px rgba(20, 83, 45, 0.16);
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.22);
 }
 
 .btn-gold:hover:not(:disabled) {
-  background: var(--neftali-green-deep);
-  border-color: var(--neftali-green-deep);
-  box-shadow: 0 6px 16px rgba(20, 83, 45, 0.2);
+  background: #7dd3fc;
+  border-color: #bae6fd;
+  color: #090a0f;
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3);
 }
 
-/* Variante sello: secundario con borde verde (antes latón/dorado) */
 .btn-brass {
-  background: transparent;
-  color: var(--neftali-green);
+  background: rgba(56, 189, 248, 0.08);
+  color: #7dd3fc;
   font-weight: 700;
-  border: 2px solid var(--neftali-green);
+  border: 1px solid rgba(56, 189, 248, 0.4);
 }
 
 .btn-brass:hover:not(:disabled) {
-  background: var(--neftali-cream-deep);
+  background: rgba(56, 189, 248, 0.16);
 }
 
-/* Secundario NEFTALÍ: transparente, borde 2 px verde, texto verde */
 .btn-obsidian {
-  background: transparent;
-  color: var(--neftali-green);
-  border: 2px solid var(--neftali-green);
+  background: rgba(17, 22, 34, 0.85);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--neftali-radius-button);
 }
 
 .btn-obsidian:hover:not(:disabled) {
-  background: var(--neftali-cream-deep);
-  border-color: var(--neftali-green);
+  background: #1a2334;
+  border-color: rgba(56, 189, 248, 0.45);
 }
 
 .btn-secondary {
   background: transparent;
-  color: var(--neftali-green);
-  border: 2px solid var(--neftali-green);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
   border-radius: var(--neftali-radius-button);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--neftali-cream-deep);
-  border-color: var(--neftali-green-deep);
+  background: rgba(56, 189, 248, 0.12);
+  border-color: #7dd3fc;
 }
 
 .btn-emerald {
@@ -2446,10 +2444,10 @@ h1, h2, h3, .hero-title, .packs-h1, .welcome-h1, .tools-h1, .modal-title-serif,
   box-shadow: 0 8px 22px rgba(20, 83, 45, 0.14);
 }
 .neftali-band {
-  border: 2px solid var(--neftali-green);
+  border: 1px solid rgba(56, 189, 248, 0.28);
   border-radius: var(--neftali-radius-card);
   background: var(--neftali-cream-paper);
-  box-shadow: 0 6px 18px rgba(20, 83, 45, 0.1);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   padding: 28px;
   margin: 48px auto 8px;
   max-width: 1080px;
@@ -2457,6 +2455,7 @@ h1, h2, h3, .hero-title, .packs-h1, .welcome-h1, .tools-h1, .modal-title-serif,
 .neftali-band h2 {
   font-size: clamp(24px, 3vw, 32px);
   margin: 0 0 10px;
+  color: #f8fafc;
 }
 .neftali-band p {
   color: var(--text-secondary);
@@ -2476,17 +2475,16 @@ h1, h2, h3, .hero-title, .packs-h1, .welcome-h1, .tools-h1, .modal-title-serif,
   max-width: 1080px;
   margin: 40px auto 24px;
   padding: 18px 4px 0;
-  border-top: var(--neftali-divider);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 13px;
   color: var(--text-muted);
   line-height: 1.7;
   text-align: center;
 }
 .neftali-footer a {
-  color: var(--neftali-green);
-  font-weight: 700;
+  color: #7dd3fc;
+  font-weight: 600;
 }
-/* Ilustraciones NEFTALÍ: fondo crema, borde verde, sin texto dentro */
 .neftali-fig {
   margin: 0 0 16px;
 }
@@ -2494,7 +2492,7 @@ h1, h2, h3, .hero-title, .packs-h1, .welcome-h1, .tools-h1, .modal-title-serif,
   display: block;
   width: 100%;
   height: auto;
-  border: 2px solid var(--neftali-green);
+  border: 1px solid rgba(56, 189, 248, 0.28);
   border-radius: var(--neftali-radius-card);
   background: var(--neftali-cream);
 }

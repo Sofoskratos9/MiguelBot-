@@ -683,7 +683,7 @@ const App = () => {
   // Check DeepSeek config + verify any saved product tokens on mount
   useEffect(() => {
     const cycle = getUaaCycleContext();
-    document.title = `Miguel Neftalí López · NEFTALÍ · EXANI-II ${cycle.shortCycleTag}`;
+    document.title = `PRAXOS · MENTORALIS — EXANI-II ${cycle.shortCycleTag}`;
     let cancelled = false;
 
     const checkConfig = async () => {
@@ -1078,10 +1078,10 @@ const App = () => {
               onClick={() => navigateToTab('landing')}
               aria-label="Ir al inicio"
             >
-              <div className="monogram-box">N</div>
+              <div className="monogram-box">P</div>
               <div className="monogram-text">
-                <span className="monogram-name">NEFTALÍ</span>
-                <span className="monogram-role">Miguel Neftalí López · EXANI-II UAA</span>
+                <span className="monogram-name">PRAXOS · MENTORALIS</span>
+                <span className="monogram-role">MiguelBot · EXANI-II UAA</span>
               </div>
             </button>
           </div>
@@ -1116,6 +1116,24 @@ const App = () => {
               Cuadernos
               {unlockedProducts.length > 0 && <span className="nav-dot-unlocked" title="Tienes cuadernos desbloqueados" />}
             </button>
+            <a
+              href="https://praxos.com.mx"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="top-nav-link"
+              style={{ textDecoration: 'none' }}
+            >
+              ← Praxos
+            </a>
+            <a
+              href="https://lab.praxos.com.mx"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="top-nav-link"
+              style={{ textDecoration: 'none' }}
+            >
+              Lab I+D
+            </a>
           </nav>
 
           <div className="top-nav-right">
@@ -1585,8 +1603,15 @@ const App = () => {
       </section>
 
       <footer className="neftali-footer">
-        NEFTALÍ · Pensamiento aplicado a la vida real — Miguel Neftalí López, Lic. en Filosofía, cédula profesional
-        15424282 ·{' '}
+        PRAXOS · MENTORALIS — EXANI-II UAA ·{' '}
+        <a href="https://praxos.com.mx" target="_blank" rel="noopener noreferrer">
+          praxos.com.mx
+        </a>{' '}
+        ·{' '}
+        <a href="https://lab.praxos.com.mx" target="_blank" rel="noopener noreferrer">
+          lab.praxos.com.mx
+        </a>{' '}
+        ·{' '}
         <a href="/aviso-de-privacidad.html" target="_blank" rel="noreferrer">
           Aviso de privacidad
         </a>{' '}
