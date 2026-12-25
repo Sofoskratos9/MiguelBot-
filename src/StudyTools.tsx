@@ -204,11 +204,15 @@ export const StudyTools: React.FC<StudyToolsProps> = ({ hasReactivosPack = false
   return (
     <div className="tools-viewport">
       <div className="tools-header-block">
-        <div className="section-eyebrow">NEFTALÍ · Pensamiento aplicado a la vida real — Práctica guiada y cálculo oficial · EXANI-II UAA</div>
+        <div className="section-eyebrow">Praxos Educación / EXANI-II · Práctica independiente</div>
         <h1 className="tools-h1">Calculadora, Simulador y Hábitos de Examen</h1>
         <p className="tools-sub">
-          Proyecta tu puntaje en escala CENEVAL según tu carrera objetivo, entrena con reactivos reales comentados, regula la respiración antes del examen y revisa tu perfil RIASEC.
+          Entrena con ejercicios propios comentados. La estimación es ilustrativa: no equivale al puntaje oficial ni predice tu admisión.
         </p>
+        <div className="hero-actions">
+          <a className="btn btn-secondary" href="https://conetica.praxos.com.mx/#ruta">Organizar mi semana</a>
+          <a className="btn-link-inline" href="https://conetica.praxos.com.mx/dashboard/exani">Ya tengo práctica incluida en Conética</a>
+        </div>
         <figure className="neftali-fig" style={{ maxWidth: '220px' }}>
           <img
             src="/ilustraciones/planta.png"
@@ -219,6 +223,9 @@ export const StudyTools: React.FC<StudyToolsProps> = ({ hasReactivosPack = false
         </figure>
       </div>
 
+      <section className="tool-card" aria-label="Simulador interactivo EXANI-II">
+        <ExaniSimulator isUnlocked={hasReactivosPack} onUnlockRequest={onOpenPacks} />
+      </section>
       {/* Tool 1: CENEVAL Calculator & UAA Traffic Light */}
       <section className="tool-card" aria-labelledby="calc-heading">
         <div className="tool-card-head">
@@ -227,10 +234,10 @@ export const StudyTools: React.FC<StudyToolsProps> = ({ hasReactivosPack = false
           </div>
           <div>
             <h2 id="calc-heading" className="tool-card-title">
-              Calculadora de Puntaje CENEVAL y Semáforo UAA
+              Escenario de práctica por área
             </h2>
             <p className="tool-card-desc">
-              Ajusta tus aciertos por módulo (0–10) para proyectar tu puntaje en escala oficial (700–1300) frente a tu carrera objetivo.
+              Ajusta tus aciertos por módulo (0–10). Esta conversión orientativa no reproduce el cálculo de Ceneval.
             </p>
           </div>
         </div>
@@ -301,7 +308,7 @@ export const StudyTools: React.FC<StudyToolsProps> = ({ hasReactivosPack = false
 
           <div className="calc-result-panel">
             <div className="score-callout">
-              <span className="score-eyebrow">Puntaje estimado (escala CENEVAL)</span>
+              <span className="score-eyebrow">Índice de práctica · no oficial</span>
               <div className="score-value">{estimatedScore} pts</div>
               <div className="score-meta">
                 {totalHits}/30 aciertos ({accuracyPct}%) · Meta {selectedCareer.targetScore} pts
@@ -331,10 +338,6 @@ export const StudyTools: React.FC<StudyToolsProps> = ({ hasReactivosPack = false
         </div>
       </section>
 
-      {/* Tool 2: Interactive EXANI-II Simulator (4 free or 50 unlocked) */}
-      <section className="tool-card" aria-label="Simulador interactivo EXANI-II">
-        <ExaniSimulator isUnlocked={hasReactivosPack} onUnlockRequest={onOpenPacks} />
-      </section>
 
       {/* Tool 3 & 4 Two-Column Row */}
       <div className="tools-split">
