@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
-import { getUaaCycleContext } from '../shared/examCycle';
-import { EXAM_SOURCES_SNAPSHOT } from '../shared/examSources';
-import { EXANI_50_BANK, type ExaniArea, type ExaniQuestion } from './exaniBank';
+import { getUaaCycleContext } from '../shared/examCycle.js';
+import { EXAM_SOURCES_SNAPSHOT } from '../shared/examSources.js';
+import { EXANI_50_BANK, type ExaniArea, type ExaniQuestion } from './exaniBank.js';
 
 type Rgb = [number, number, number];
 

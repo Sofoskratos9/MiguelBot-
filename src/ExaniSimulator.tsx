@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Filter, Lock, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import { getUaaCycleContext } from '../shared/examCycle';
-import { EXANI_50_BANK, FREE_PREVIEW_QUESTIONS, type ExaniArea, type ExaniQuestion } from './exaniBank';
+import { FREE_PREVIEW_QUESTIONS, type ExaniArea, type ExaniQuestion } from './preview';
+import { getBank } from './delivery';
 
 interface ExaniSimulatorProps {
   isUnlocked: boolean;
@@ -22,11 +23,20 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [currentIndex, setCurrentIndex] = useState<number>(0);
 
+  const [bank,setBank]=useState<ExaniQuestion[]|null>(null);
+  const [failed,setFailed]=useState(false);
+  const [retry,setRetry]=useState(0);
+  React.useEffect(()=>{
+    let active=true;
+    setBank(null);setFailed(false);setCurrentIndex(0);setSelectedArea('Todas');
+    if(isUnlocked)getBank().then(q=>{if(active)setBank(q)}).catch(()=>{if(active)setFailed(true)});
+    return ()=>{active=false};
+  },[isUnlocked,retry]);
   const pool: ExaniQuestion[] = useMemo(() => {
-    const base = isUnlocked ? EXANI_50_BANK : FREE_PREVIEW_QUESTIONS;
+    const base = isUnlocked && bank ? bank : FREE_PREVIEW_QUESTIONS;
     if (selectedArea === 'Todas') return base;
     return base.filter((q) => q.area === selectedArea);
-  }, [isUnlocked, selectedArea]);
+  }, [isUnlocked, selectedArea,bank]);
 
   const safeIndex = Math.min(currentIndex, Math.max(0, pool.length - 1));
   const activeQ = pool[safeIndex];
@@ -52,6 +62,7 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
 
   const letters = ['A', 'B', 'C', 'D'];
 
+  if(isUnlocked&&!bank)return <div role="status">{failed?<><p>No pudimos validar tu acceso. No vuelvas a pagar.</p><button className="btn btn-secondary" onClick={()=>setRetry(v=>v+1)}>Reintentar</button></>:'Verificando tu acceso…'}</div>;
   return (
     <div className="sim-shell">
       <div className="sim-header">

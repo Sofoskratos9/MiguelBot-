@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { LiveBinauralPlayer, type AudioSessionKind } from './audioGenerator';
 import { ExaniSimulator } from './ExaniSimulator';
+import {authorizeAudio,downloadPdf} from './delivery';
 import { getUaaCycleContext } from '../shared/examCycle';
 import { EXAM_SOURCES_SNAPSHOT } from '../shared/examSources';
 
@@ -217,32 +218,33 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
     try {
       if (productId === 'neuro-kit') {
         if (asset === 'all' || asset === 'pdf') {
-          const { generateNeuroKitPdf } = await import('./pdfKitGenerator');
-          generateNeuroKitPdf();
+          await downloadPdf(productId);
         }
         if (asset === 'all' || asset === 'audio') {
           if (asset === 'all') {
             await new Promise((r) => setTimeout(r, 600));
           }
+          await authorizeAudio(productId);
           const { downloadNeuroAudioWav } = await import('./audioGenerator');
           downloadNeuroAudioWav();
         }
       } else if (productId === 'reactivos-pack') {
-        const { generateReactivos50Pdf } = await import('./pdfKitGenerator');
-        generateReactivos50Pdf(latestReportRef.current);
+        await downloadPdf(productId);
       } else if (productId === 'nsdr-protocol') {
         if (asset === 'all' || asset === 'pdf') {
-          const { generateNsdrProtocolPdf } = await import('./pdfKitGenerator');
-          generateNsdrProtocolPdf();
+          await downloadPdf(productId);
         }
         if (asset === 'all' || asset === 'audio') {
           if (asset === 'all') {
             await new Promise((r) => setTimeout(r, 600));
           }
+          await authorizeAudio(productId);
           const { downloadNsdrAudioWav } = await import('./audioGenerator');
           downloadNsdrAudioWav();
         }
       }
+    } catch {
+      setStatusMessage({type:'err',text:'No pudimos completar la entrega. Reintenta la descarga o solicita ayuda sin volver a pagar.'});
     } finally {
       setDownloadingId(null);
     }
@@ -521,7 +523,7 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={async () => {
-              const { generateSampleKitPdf } = await import('./pdfKitGenerator');
+              const { generateSampleKitPdf } = await import('./delivery');
               generateSampleKitPdf();
             }}
           >
@@ -653,7 +655,7 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
                 {product.id === 'reactivos-pack' && latestReportText && (
                   <div className="pack-diagnostic-note">
                     <BookOpen size={13} />
-                    <span>Incluye tu reporte diagnóstico actual dentro del PDF.</span>
+                    <span>Tu diagnóstico permanece en tu dispositivo. Descárgalo aparte desde el chat.</span>
                   </div>
                 )}
 
