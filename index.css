@@ -1701,6 +1701,9 @@ input[type='range'] {
   color: #8f2d1e;
 }
 
+.reading-sheet {background:#f4f7fb;color:#162940;border-left:3px solid #327492;padding:14px 18px;margin:12px 0;font-size:16px;line-height:1.65;text-align:left}
+.reading-sheet p {margin:10px 0;color:inherit}
+.practice-opt-btn:disabled {opacity:1;cursor:default}
 .sim-nav-footer {
   display: flex;
   justify-content: space-between;

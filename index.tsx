@@ -29,7 +29,7 @@ import './index.css';
 import { MarkdownRenderer } from './src/MarkdownRenderer';
 import { StudyTools } from './src/StudyTools';
 import { StudyKitSection, TOKENS_STORAGE_KEY, type ProductId } from './src/StudyKitSection';
-import { FREE_PREVIEW_QUESTIONS } from './src/exaniBank';
+import { FREE_PREVIEW_QUESTIONS, readingSet } from './src/exaniBank';
 import { buildExaniSystemInstruction } from './api/_systemPrompt';
 import { getUaaCycleContext } from './shared/examCycle';
 import { EXAM_SOURCES_SNAPSHOT } from './shared/examSources';
@@ -321,7 +321,9 @@ const LandingView: React.FC<{
   const [sampleTab, setSampleTab] = useState<'lectura' | 'mate'>('lectura');
   const [pickedOption, setPickedOption] = useState<number | null>(null);
 
-  const sampleQuestion = sampleTab === 'lectura' ? FREE_PREVIEW_QUESTIONS[0] : FREE_PREVIEW_QUESTIONS[1];
+  const [step,setStep]=useState(0);
+  const [hits,setHits]=useState(0);
+  const sampleQuestion = sampleTab === 'lectura' ? readingSet[step] : FREE_PREVIEW_QUESTIONS[3];
   const letters = ['A', 'B', 'C', 'D'];
 
   const handleSwitchSample = (nextTab: 'lectura' | 'mate') => {
@@ -400,7 +402,7 @@ const LandingView: React.FC<{
           </figure>
           <div className="hero-specimen-card" role="region" aria-label="Prueba rápida de reactivo EXANI-II">
             <div className="specimen-top">
-              <span className="specimen-label">Prueba 1 reactivo ahora</span>
+              <span className="specimen-label">Práctica gratuita · Sin registro</span>
               <div className="specimen-switch" role="tablist" aria-label="Área de muestra">
                 <button
                   type="button"
@@ -423,6 +425,7 @@ const LandingView: React.FC<{
               </div>
             </div>
 
+            {sampleQuestion.passage && <section className="reading-sheet"><strong>Una hora para estudiar · Texto original</strong>{sampleQuestion.passage.map(p=><p key={p}>{p}</p>)}<b>Pregunta {step+1} de 3</b></section>}
             <p className="specimen-q">{sampleQuestion.question}</p>
 
             <div className="sim-options">
@@ -440,6 +443,7 @@ const LandingView: React.FC<{
                     key={idx}
                     type="button"
                     className={`practice-opt-btn ${cls}`}
+                    disabled={pickedOption!==null}
                     onClick={() => setPickedOption(idx)}
                   >
                     <span className="sim-opt-letter">{letters[idx]}</span>
@@ -466,15 +470,19 @@ const LandingView: React.FC<{
                       ? 'Correcto.'
                       : `La correcta es ${letters[sampleQuestion.correctIndex]}.`}
                   </strong>{' '}
-                  {sampleQuestion.explanation}
+                  {sampleQuestion.feedback?.[pickedOption]} {sampleQuestion.explanation}
                 </span>
               </div>
             )}
 
+            {sampleTab==='lectura' && pickedOption!==null && <div aria-live="polite">
+              {step===2 && <p className="reading-sheet"><strong>{hits+Number(pickedOption===sampleQuestion.correctIndex)}/3 aciertos.</strong> {hits+Number(pickedOption===sampleQuestion.correctIndex)===3?'Ahora prueba otras áreas en el simulador.':'Repasa la decisión, la secuencia y el diálogo. Localiza una frase que justifique cada respuesta.'}</p>}
+              <button className="btn btn-secondary" onClick={()=>{setHits(step===2?0:hits+Number(pickedOption===sampleQuestion.correctIndex));setStep((step+1)%3);setPickedOption(null)}}>{step===2?'Repetir lectura':'Siguiente pregunta'}</button>
+            </div>}
             <div className="specimen-footer-row">
               <span>{sampleQuestion.area} · Nivel {sampleQuestion.difficulty}</span>
               <button type="button" className="btn-link-inline" onClick={onOpenTools}>
-                Probar los 4 reactivos gratis
+                Simulador gratis: 3 de lectura y 3 de otras áreas
                 <ArrowRight size={13} />
               </button>
             </div>
