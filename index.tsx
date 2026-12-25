@@ -29,7 +29,7 @@ import './index.css';
 import { MarkdownRenderer } from './src/MarkdownRenderer';
 import { StudyTools } from './src/StudyTools';
 import { StudyKitSection, TOKENS_STORAGE_KEY, type ProductId } from './src/StudyKitSection';
-import { FREE_PREVIEW_QUESTIONS, readingSet } from './src/exaniBank';
+import { FREE_PREVIEW_QUESTIONS, readingSet } from './src/preview';
 import { buildExaniSystemInstruction } from './api/_systemPrompt';
 import { getUaaCycleContext } from './shared/examCycle';
 import { EXAM_SOURCES_SNAPSHOT } from './shared/examSources';
@@ -365,12 +365,12 @@ const LandingView: React.FC<{
               type="button"
               className="btn-link-inline"
               onClick={async () => {
-                const { generateSampleKitPdf } = await import('./src/pdfKitGenerator');
+                const { generateSampleKitPdf } = await import('./src/delivery');
                 generateSampleKitPdf();
               }}
             >
               <Download size={14} />
-              Descargar muestra gratis (PDF, 5 págs.)
+              Descargar muestra gratis (PDF)
             </button>
           </div>
 
