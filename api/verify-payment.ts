@@ -1,4 +1,4 @@
-import { isValidProductId, type ProductId } from './_catalog.js';
+import { getServerCatalog, isValidProductId, type ProductId } from './_catalog.js';
 import { isPraxosCoreConfigured, redeemPraxosAccessCode } from './_praxosCore.js';
 import {
   createAccessToken,
@@ -10,6 +10,7 @@ import {
 } from './_security.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  res.setHeader?.('Cache-Control','private, no-store');
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -68,6 +69,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       );
       const data = (await response.json()) as {
         payment_status?: string;
+        currency?: string; amount_total?: number; mode?: string; status?: string; livemode?: boolean;
         metadata?: { product_id?: string };
       };
       if (!response.ok || data.payment_status !== 'paid') {
@@ -77,11 +79,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         });
       }
 
-      const paidProductId: ProductId = isValidProductId(data.metadata?.product_id)
-        ? data.metadata.product_id
-        : isValidProductId(body.productId)
-          ? body.productId
-          : 'reactivos-pack';
+      const paidProductId = data.metadata?.product_id;
+      if (!isValidProductId(paidProductId) || data.currency !== 'mxn' || data.mode !== 'payment'
+        || data.status !== 'complete' || (process.env.VERCEL_ENV==='production' && data.livemode!==true)
+        || data.amount_total !== getServerCatalog()[paidProductId].priceMxn*100
+        || (body.productId && body.productId!==paidProductId)) {
+        return res.status(402).json({verified:false,error:'El pedido no coincide con la compra. Solicita revisión sin volver a pagar.'});
+      }
 
       const token = createAccessToken(`stripe:${sessionId}`, paidProductId);
       if (!token) {
