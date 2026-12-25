@@ -419,7 +419,7 @@ class LuxuryEditorialPdf {
     this.doc.setFont('helvetica', 'bold');
     this.doc.setFontSize(9.5);
     const promptLines = this.doc.splitTextToSize(
-      cleanPdf(`${q.number}. ${q.question}`),
+      cleanPdf(`${q.number}. ${(q.passage||[]).join(' ')} ${q.question}`),
       this.maxWidth - 8
     ) as string[];
 
@@ -466,7 +466,7 @@ class LuxuryEditorialPdf {
     this.doc.setFont('helvetica', 'bold');
     this.doc.setFontSize(9);
     const titleLines = this.doc.splitTextToSize(
-      cleanPdf(`Reactivo ${q.number} [${q.area} - Nivel ${q.difficulty}]: ${q.question}`),
+      cleanPdf(`Reactivo ${q.number} [${q.area} - Nivel ${q.difficulty}]: ${(q.passage||[]).join(' ')} ${q.question}`),
       this.maxWidth - 10
     ) as string[];
 
@@ -2095,4 +2095,3 @@ export const generateNsdrProtocolPdf = () => {
 };
 
 export const generateFullKitPdf = generateReactivos50Pdf;
-

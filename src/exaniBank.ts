@@ -4,7 +4,15 @@ export type ExaniArea =
   | 'Pensamiento Analítico'
   | 'Estructura de la Lengua';
 
+export const reading = [
+  'Lucía y Joel tenían una hora para preparar el examen. Joel dividió los sesenta minutos entre los tres temas del temario. Lucía, en cambio, cerró el cuaderno y trató de explicar cada tema sin mirar sus apuntes.',
+  'Pudo reconstruir dos explicaciones, pero en la tercera confundió un ejemplo con la regla que pretendía ilustrar. Dedicó a esa dificultad la mayor parte de la hora. Antes de terminar, volvió a explicar los tres temas con ejemplos nuevos.',
+  'Al salir, Joel le preguntó si convenía estudiar siempre el último tema durante más tiempo. «No fue por ser el último», respondió Lucía. «Mañana podría necesitar más tiempo para el primero».'
+];
+
 export interface ExaniQuestion {
+  passage?: string[];
+  feedback?: string[];
   id: string;
   number: number;
   area: ExaniArea;
@@ -20,12 +28,13 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
   // COMPRENSIÓN LECTORA (1 - 13)
   // ==========================================
   {
-    id: 'cl-01',
+    id: 'cl-01', passage: reading,
+    feedback: ['No se midió la velocidad. Observa qué decidió después de explicar los temas.', 'Exacto: encontró una dificultad y cambió el reparto de su hora.', 'Usar ejemplos nuevos requiere algo distinto de repetir definiciones.', 'Lucía se prepara para el examen; no propone eliminarlo.'],
     number: 1,
     area: 'Comprensión Lectora',
     difficulty: 'Intermedio',
     question:
-      '«La metacognición permite al estudiante supervisar qué comprende y qué desconoce en tiempo real, evitando dedicar horas extras a temas ya dominados.» De acuerdo con el fragmento, la metacognición favorece principalmente:',
+      '¿Qué favorece la estrategia de Lucía al comprobar primero qué puede explicar?',
     options: [
       'La velocidad de lectura mecánica.',
       'La asignación eficiente del tiempo de estudio.',
@@ -734,8 +743,22 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
   },
 ];
 
+export const readingSet: ExaniQuestion[] = [
+  EXANI_50_BANK[0],
+  {id:'lectura-b',number:2,area:'Comprensión Lectora',difficulty:'Básico',passage:reading,
+   question:'¿Qué hizo Lucía justo antes de terminar la sesión?',
+   options:['Dividió la hora en tres partes.','Consultó a Joel.','Explicó los temas con ejemplos nuevos.'],correctIndex:2,
+   feedback:['Esa fue la decisión de Joel.','La conversación ocurrió al salir.','La pista temporal es «Antes de terminar».'],
+   explanation:'Busca el marcador de tiempo en el segundo párrafo y verifica quién realiza la acción.'},
+  {id:'lectura-c',number:3,area:'Comprensión Lectora',difficulty:'Intermedio',passage:reading,
+   question:'¿Qué idea de Joel cuestiona la última respuesta de Lucía?',
+   options:['Que el orden de los temas determina cuánto tiempo necesitan.','Que el examen incluye tres temas.','Que es posible estudiar en una hora.'],correctIndex:0,
+   feedback:['El primer tema podría ser mañana el más difícil.','Lucía no discute cuántos temas hay.','Ambos dedicaron una hora a estudiar.'],
+   explanation:'Contrasta «último» con «primero»: el criterio es la dificultad encontrada, no la posición.'}
+];
+
 export const FREE_PREVIEW_QUESTIONS: ExaniQuestion[] = [
-  EXANI_50_BANK[0],  // Comprensión Lectora
+  ...readingSet,
   EXANI_50_BANK[13], // Pensamiento Matemático
   EXANI_50_BANK[26], // Pensamiento Analítico
   EXANI_50_BANK[38], // Estructura de la Lengua

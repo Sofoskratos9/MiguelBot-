@@ -34,7 +34,7 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
   const answeredCount = pool.filter((q) => typeof answers[q.id] === 'number').length;
   const correctCount = pool.filter((q) => answers[q.id] === q.correctIndex).length;
   const scorePct = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
-  const projectedCeneval = 700 + Math.round(((answeredCount > 0 ? correctCount / answeredCount : 0)) * 600);
+  const review = [...new Set(pool.filter(q => answers[q.id] !== undefined && answers[q.id] !== q.correctIndex).map(q=>q.area))];
 
   const handleSelectOption = (qId: string, optionIdx: number) => {
     setAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
@@ -57,7 +57,7 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
       <div className="sim-header">
         <div>
           <div className="sim-eyebrow">
-            {isUnlocked ? 'Simulador Completo Desbloqueado · 50 Reactivos' : 'Simulador Muestra Gratuita · 4 Reactivos'}
+            {isUnlocked ? 'Simulador Completo Desbloqueado · 50 Reactivos' : 'Simulador Muestra Gratuita · 6 Reactivos'}
           </div>
           <h3 className="sim-title">Entrenamiento Interactivo EXANI-II {cycle.targetAdmissionYear}</h3>
         </div>
@@ -78,7 +78,7 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
           {answeredCount > 0 && (
             <div className="sim-stat-chip is-emerald">
               <Trophy size={13} />
-              <span>~{projectedCeneval} pts</span>
+              <span>Práctica, no puntaje oficial</span>
             </div>
           )}
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleReset} title="Reiniciar respuestas">
@@ -115,6 +115,7 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
             </span>
           </div>
 
+          {activeQ.passage && <section className="reading-sheet"><strong>Una hora para estudiar · Texto original</strong>{activeQ.passage.map(p=><p key={p}>{p}</p>)}</section>}
           <p className="sim-question-text">{activeQ.question}</p>
 
           <div className="sim-options">
@@ -135,7 +136,7 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
                   key={idx}
                   type="button"
                   className={`practice-opt-btn ${stateClass}`}
-                  onClick={() => handleSelectOption(activeQ.id, idx)}
+                  disabled={isAnswered} onClick={() => handleSelectOption(activeQ.id, idx)}
                 >
                   <span className="sim-opt-letter">{letters[idx]}</span>
                   <span>{opt}</span>
@@ -161,7 +162,7 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
                     ? '¡Respuesta correcta!'
                     : `Respuesta correcta: ${letters[activeQ.correctIndex]}.`}
                 </strong>{' '}
-                {activeQ.explanation}
+                {activeQ.feedback?.[answers[activeQ.id]]} {activeQ.explanation}
               </div>
             </div>
           )}
@@ -212,12 +213,13 @@ export const ExaniSimulator: React.FC<ExaniSimulatorProps> = ({ isUnlocked, onUn
         </div>
       ) : null}
 
-      {!isUnlocked && onUnlockRequest && (
+      {answeredCount===pool.length && <p role="status" className="reading-sheet">{correctCount}/{pool.length} aciertos. {review.length?'Repasa las explicaciones y vuelve a practicar: '+review.join(', '):'Completaste esta selección sin errores. Prueba otra área.'}</p>}
+      {!isUnlocked && answeredCount>0 && onUnlockRequest && (
         <div className="sim-upsell-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <Lock size={16} style={{ color: 'var(--gold-400)', flexShrink: 0 }} />
             <span>
-              Estás probando 4 reactivos de muestra. Desbloquea los <strong>50 reactivos comentados + PDF</strong> al instante con Stripe.
+              La muestra es gratuita. El paquete incluye <strong>50 reactivos comentados y PDF</strong>.
             </span>
           </div>
           <button type="button" className="btn btn-gold btn-sm" onClick={onUnlockRequest}>
