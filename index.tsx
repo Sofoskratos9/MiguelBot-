@@ -204,7 +204,7 @@ const HelpModal: React.FC<{
         </div>
 
         <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.55, marginTop: 0 }}>
-          Plataforma NEFTALÍ de diagnóstico y preparación EXANI-II {getUaaCycleContext().shortCycleTag} — Miguel Neftalí López, Lic. en Filosofía (cédula profesional 15424282). Pensamiento aplicado a la vida real.
+          Plataforma Praxos de diagnóstico y preparación EXANI-II {getUaaCycleContext().shortCycleTag} — Miguel Neftalí López, Lic. en Filosofía (cédula profesional 15424282). Pensamiento aplicado a la vida real.
         </p>
         <figure className="neftali-fig" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <img
@@ -246,7 +246,7 @@ const HelpModal: React.FC<{
             .
           </li>
           <li>
-            <strong>Consultoría filosófica NEFTALÍ:</strong> Sesión de 60 min, $400 MXN IVA incluido, pago anticipado y cancelación gratuita con 24 h de aviso. Sin cargo si en los primeros 15 min se decide derivar. No es terapia.{' '}
+            <strong>Consultoría filosófica Praxos:</strong> Sesión de 60 min, $400 MXN IVA incluido, pago anticipado y cancelación gratuita con 24 h de aviso. Sin cargo si en los primeros 15 min se decide derivar. No es terapia.{' '}
             <a href="https://cal.com/miguel-neftali-lopez-wnkrwr/consultoria" target="_blank" rel="noreferrer">
               Agenda tu sesión
             </a>
@@ -335,29 +335,30 @@ const LandingView: React.FC<{
       <section className="editorial-hero" aria-label="Introducción y prueba interactiva">
         <div>
           <div className="hero-dateline">
-            NEFTALÍ · Pensamiento aplicado a la vida real — Ciclo {cycle.shortCycleTag}
+            Praxos · Pensamiento aplicado a la vida real — Ciclo {cycle.shortCycleTag}
           </div>
 
           <h1 className="hero-title">
-            Prepara tu EXANI-II con <em>criterio real</em>, no memorizando guías a ciegas.
+            Practica el EXANI-II. <em>Entiende cada error.</em>
           </h1>
 
           <p className="hero-desc">
-            Detecta en 10 minutos qué áreas suman o restan puntos para tu carrera ({cycle.uaaPhaseLabel}), practica con reactivos comentados y descarga cuadernos imprimibles con audio para estudiar sin distracciones.
+            Practica con ejercicios comentados y organiza la siguiente semana en Conética. Material independiente, sin afiliación con UAA ni Ceneval.
           </p>
 
           <div className="hero-actions">
-            <button type="button" className="btn btn-gold hero-cta" onClick={onStartDiagnostic}>
-              Comenzar Diagnóstico Gratuito
+            <button type="button" className="btn btn-gold hero-cta" onClick={onOpenTools}>
+              Abrir práctica y simulador
               <ArrowRight size={16} />
             </button>
-            <button type="button" className="btn btn-secondary hero-cta" onClick={onOpenTools}>
+            <button type="button" className="btn btn-secondary hero-cta" onClick={onStartDiagnostic}>
               <Calculator size={16} />
-              Calculadora y Simulador
+              Evaluación guiada
             </button>
           </div>
 
           <div className="hero-subactions">
+            <a className="btn-link-inline" href="https://conetica.praxos.com.mx/#ruta">Organizar mi semana en Conética →</a>
             <button
               type="button"
               className="btn-link-inline"
@@ -683,7 +684,7 @@ const App = () => {
   // Check DeepSeek config + verify any saved product tokens on mount
   useEffect(() => {
     const cycle = getUaaCycleContext();
-    document.title = `PRAXOS · MENTORALIS — EXANI-II ${cycle.shortCycleTag}`;
+    document.title = `PRAXOS · EDUCACIÓN — EXANI-II ${cycle.shortCycleTag}`;
     let cancelled = false;
 
     const checkConfig = async () => {
@@ -1080,8 +1081,8 @@ const App = () => {
             >
               <div className="monogram-box">P</div>
               <div className="monogram-text">
-                <span className="monogram-name">PRAXOS · MENTORALIS</span>
-                <span className="monogram-role">MiguelBot · EXANI-II UAA</span>
+                <span className="monogram-name">PRAXOS · EDUCACIÓN</span>
+                <span className="monogram-role">EXANI-II / Práctica</span>
               </div>
             </button>
           </div>
@@ -1126,13 +1127,13 @@ const App = () => {
               ← Praxos
             </a>
             <a
-              href="https://lab.praxos.com.mx"
+              href="https://conetica.praxos.com.mx/#ruta"
               target="_blank"
               rel="noopener noreferrer"
               className="top-nav-link"
               style={{ textDecoration: 'none' }}
             >
-              Lab I+D
+              Conética
             </a>
           </nav>
 
@@ -1413,7 +1414,7 @@ const App = () => {
                           loading="lazy"
                         />
                       </figure>
-                      <div className="welcome-eyebrow">NEFTALÍ · Evaluación inicial · EXANI-II {getUaaCycleContext().shortCycleTag}</div>
+                      <div className="welcome-eyebrow">Praxos · Evaluación inicial · EXANI-II {getUaaCycleContext().shortCycleTag}</div>
                       <h1 className="welcome-h1">Descubre tu puntaje estimado EXANI-II en 10 minutos</h1>
                       <p className="welcome-desc">
                         Evaluación guiada con el método de Miguel Neftalí López. Resuelve 30 reactivos clave paso a paso y combina tu reporte con nuestro simulador de 50 reactivos y cuadernos descargables.
@@ -1563,11 +1564,11 @@ const App = () => {
         </div>
       )}
 
-      {/* NEFTALÍ · Consultoría filosófica 1 a 1 */}
-      <section className="neftali-band" aria-label="Consultoría filosófica NEFTALÍ">
+      {/* Praxos · Consultoría filosófica 1 a 1 */}
+      <section className="neftali-band" aria-label="Consultoría filosófica Praxos">
         <div className="neftali-band-media">
           <div>
-            <div className="section-eyebrow">NEFTALÍ · Pensamiento aplicado a la vida real</div>
+            <div className="section-eyebrow">Praxos · Pensamiento aplicado a la vida real</div>
         <h2>¿Y si lo que tienes que decidir no es el examen?</h2>
         <p>
           Sesión de consultoría filosófica 1 a 1 de 60 minutos, en Aguascalientes u online: $400 MXN IVA incluido,
@@ -1603,13 +1604,13 @@ const App = () => {
       </section>
 
       <footer className="neftali-footer">
-        PRAXOS · MENTORALIS — EXANI-II UAA ·{' '}
+        PRAXOS · EDUCACIÓN — EXANI-II UAA ·{' '}
         <a href="https://praxos.com.mx" target="_blank" rel="noopener noreferrer">
           praxos.com.mx
         </a>{' '}
         ·{' '}
-        <a href="https://lab.praxos.com.mx" target="_blank" rel="noopener noreferrer">
-          lab.praxos.com.mx
+        <a href="https://conetica.praxos.com.mx/#ruta" target="_blank" rel="noopener noreferrer">
+          Conética
         </a>{' '}
         ·{' '}
         <a href="/aviso-de-privacidad.html" target="_blank" rel="noreferrer">
