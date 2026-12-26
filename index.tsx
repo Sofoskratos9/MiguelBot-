@@ -125,6 +125,7 @@ const MessageBubble: React.FC<{
       )}
 
       <div className={`msg-bubble ${message.isError ? 'is-error' : ''} ${isReport ? 'is-report' : ''}`}>
+        {isReport && <div style={{display:'flex',alignItems:'center',gap:16,flexWrap:'wrap',background:'white',color:'#102A43',padding:14,borderBottom:'2px solid #145AC6',marginBottom:18}}><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 64" width="128" height="25" role="img" aria-label="Praxos"><path fill="#102A43" d="M4 4H35C50 4 60 13 60 27S50 50 35 50H28L38 38C44 37 48 33 48 27C48 20 43 16 35 16H4Z"/><path fill="#145AC6" d="M4 22H16V60H4ZM22 22H43L22 47Z"/><g transform="translate(80 12)" fill="#102A43" fill-rule="evenodd"><path d="M0 40V0H17C36 0 36 27 17 27H7V40ZM7 6V21H16C26 21 26 6 16 6Z M40 40V0H57C74 0 77 20 64 25L75 40H66L56 26H47V40ZM47 6V20H56C67 20 67 6 56 6Z M80 40L97 0H104L121 40H113L109 30H92L88 40ZM95 24H106L100.5 10Z"/><path fill="#145AC6" d="M124 0H133L143 14L153 0H162L147.5 19.5L163 40H154L143 25.5L132 40H123L138.5 19.5Z"/><path d="M188 -1A21 21 0 1 0 188 41A21 21 0 1 0 188 -1ZM188 6A14 14 0 1 1 188 34A14 14 0 1 1 188 6Z M244 5L240 10Q235 5 228 5C220 5 219 14 229 16C239 18 246 21 245 29C244 43 224 45 213 34L217 29C225 37 237 37 238 30C239 25 230 24 226 23C210 19 213 2 225 0Q236 -3 244 5Z"/></g></svg><strong>EXANI-II · Informe de práctica</strong></div>}
         <MarkdownRenderer text={message.text} isUser={isUser && !message.isError} />
         {isStreamingBubble && <span className="stream-cursor" aria-hidden="true" />}
 
@@ -236,7 +237,7 @@ const HelpModal: React.FC<{
             <a href="https://wa.me/524494959259" target="_blank" rel="noreferrer">
               WhatsApp
             </a>{' '}
-            (Mentoría EXANI-UAA: 4 sesiones, 10 lugares, $1,600 MXN).
+            (Mentoría EXANI-UAA: 4 sesiones, $1,600 MXN).
           </li>
           <li style={{ marginBottom: '6px' }}>
             <strong>Aviso de privacidad:</strong> Lee cómo tratamos tus datos personales en el{' '}
@@ -377,7 +378,7 @@ const LandingView: React.FC<{
           <div className="hero-proof-line">
             <span className="hero-proof-item">
               <CheckCircle2 size={14} />
-              <strong>30 reactivos</strong> por área
+              <strong>30 reactivos</strong> en total
             </span>
             <span className="hero-proof-item">
               <CheckCircle2 size={14} />
@@ -554,7 +555,7 @@ const LandingView: React.FC<{
               <div className="pack-folio-spec">
                 <div className="pack-folio-meta">
                   14 páginas imprimibles
-                  <span>Ciclos 90/20 + Audio 40 Hz</span>
+                  <span>Bloques de estudio + audio de 3 min</span>
                 </div>
                 <div className="pack-folio-emblem" aria-hidden="true">
                   <Brain size={20} strokeWidth={1.7} />
@@ -564,12 +565,11 @@ const LandingView: React.FC<{
             <div className="pack-body">
               <h3 className="pack-title">Kit de Neuro-Aprendizaje</h3>
               <p className="pack-tagline">
-                Plantillas listas para imprimir basadas en bloques ultradianos (90/20), método Feynman paso a paso y pista binaural de enfoque.
+                Cuatro plantillas para planear el estudio, explicar un concepto, programar repasos y registrar errores. Incluye ejemplos y una pista estéreo opcional.
               </p>
               <div className="pack-footer">
                 <div className="pack-price-line">
                   <span className="pack-price">$99 MXN</span>
-                  <span className="pack-compare">$299</span>
                 </div>
                 <button type="button" className="btn btn-obsidian" style={{ width: '100%' }}>
                   Ver detalle y muestras
@@ -598,12 +598,11 @@ const LandingView: React.FC<{
             <div className="pack-body">
               <h3 className="pack-title">Banco de 50 Reactivos EXANI-II</h3>
               <p className="pack-tagline">
-                Examen simulacro completo alineado al temario CENEVAL {cycle.targetAdmissionYear}, hoja óptica imprimible, formulario y soluciones explicadas.
+                Práctica independiente para {cycle.targetAdmissionYear}: 50 ejercicios en cuatro áreas, hoja de respuestas, formulario y soluciones explicadas. No es un examen oficial.
               </p>
               <div className="pack-footer">
                 <div className="pack-price-line">
                   <span className="pack-price">$149 MXN</span>
-                  <span className="pack-compare">$499</span>
                 </div>
                 <button type="button" className="btn btn-gold" style={{ width: '100%' }}>
                   Ver pack y simulador
@@ -621,8 +620,8 @@ const LandingView: React.FC<{
               </div>
               <div className="pack-folio-spec">
                 <div className="pack-folio-meta">
-                  10 páginas + Audio 10 min
-                  <span>Respiración guiada + Tarjeta</span>
+                  10 páginas + audio de 4 min
+                  <span>Pausa guiada por escrito + Tarjeta</span>
                 </div>
                 <div className="pack-folio-emblem" aria-hidden="true">
                   <Shield size={20} strokeWidth={1.7} />
@@ -632,12 +631,11 @@ const LandingView: React.FC<{
             <div className="pack-body">
               <h3 className="pack-title">Guía para llegar con calma al examen</h3>
               <p className="pack-tagline">
-                Audio de calma y manual práctico con respiración guiada para llegar tranquilo al examen, junto con tarjeta de bolsillo de 60 segundos.
+                Audio de calma y manual práctico con instrucciones escritas para llegar tranquilo al examen, junto con tarjeta de bolsillo de 60 segundos.
               </p>
               <div className="pack-footer">
                 <div className="pack-price-line">
                   <span className="pack-price">$79 MXN</span>
-                  <span className="pack-compare">$199</span>
                 </div>
                 <button type="button" className="btn btn-obsidian" style={{ width: '100%' }}>
                   Escuchar muestra y abrir
@@ -1087,7 +1085,7 @@ const App = () => {
               onClick={() => navigateToTab('landing')}
               aria-label="Ir al inicio"
             >
-              <div className="monogram-box">P</div>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><path fill="#F3F8FF" d="M4 4H35C50 4 60 13 60 27S50 50 35 50H28L38 38C44 37 48 33 48 27C48 20 43 16 35 16H4Z"/><path fill="#5CCBFA" d="M4 22H16V60H4ZM22 22H43L22 47Z"/></svg>
               <div className="monogram-text">
                 <span className="monogram-name">PRAXOS · EDUCACIÓN</span>
                 <span className="monogram-role">EXANI-II / Práctica</span>
@@ -1372,7 +1370,7 @@ const App = () => {
                     </div>
                     <div>
                       <h1 className="modal-title-serif" style={{ margin: 0, fontSize: '21px' }}>
-                        Activar Evaluador Diagnóstico
+                        Evaluación guiada no disponible
                       </h1>
                       <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
                         Herramientas, Simulador y Cuadernos están activos sin configuración adicional.
@@ -1382,10 +1380,11 @@ const App = () => {
 
                   <p style={{ fontSize: '14px', lineHeight: 1.55, color: 'var(--text-secondary)', marginBottom: '14px' }}>
                     {errorMsg ||
-                      'Configura la variable DEEPSEEK_API_KEY en el servidor (Vercel Environment Variables o .env.local) para habilitar el cuestionario adaptativo de 30 reactivos.'}
+                      'Puedes practicar gratis con seis preguntas y soluciones comentadas, sin ingresar claves ni crear una cuenta.'}
                   </p>
 
-                  <form onSubmit={handleSaveManualKey} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <button type="button" className="btn btn-secondary" onClick={()=>navigateToTab('tools')}>Abrir práctica gratuita</button>
+                  {import.meta.env.DEV && <form onSubmit={handleSaveManualKey} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <label htmlFor="manual-api-key" className="field-label">
                       O ingresa una clave de DeepSeek temporal para esta sesión:
                     </label>
@@ -1406,7 +1405,7 @@ const App = () => {
                         Ir a Herramientas
                       </button>
                     </div>
-                  </form>
+                  </form>}
                 </div>
               </div>
             ) : (
@@ -1423,7 +1422,7 @@ const App = () => {
                         />
                       </figure>
                       <div className="welcome-eyebrow">Praxos · Evaluación inicial · EXANI-II {getUaaCycleContext().shortCycleTag}</div>
-                      <h1 className="welcome-h1">Descubre tu puntaje estimado EXANI-II en 10 minutos</h1>
+                      <h1 className="welcome-h1">Identifica qué necesitas practicar para el EXANI-II</h1>
                       <p className="welcome-desc">
                         Evaluación guiada con el método de Miguel Neftalí López. Resuelve 30 reactivos clave paso a paso y combina tu reporte con nuestro simulador de 50 reactivos y cuadernos descargables.
                       </p>
