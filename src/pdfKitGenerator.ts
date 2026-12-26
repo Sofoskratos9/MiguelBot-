@@ -1,165 +1,2097 @@
 import { jsPDF } from 'jspdf';
-import { EXANI_50_BANK as bank, FREE_PREVIEW_QUESTIONS as demo, reading, type ExaniQuestion } from './exaniBank.js';
+import { getUaaCycleContext } from '../shared/examCycle.js';
+import { EXAM_SOURCES_SNAPSHOT } from '../shared/examSources.js';
+import { EXANI_50_BANK, type ExaniArea, type ExaniQuestion } from './exaniBank.js';
 
-// Vector master: Praxos. Embedded for offline generation without external requests.
-const brand='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlgAAAB1CAYAAACSy58dAAAABmJLR0QA/wD/AP+gvaeTAAAgAElEQVR4nO3deXhU1fkH8O97ZxL2zJ0saBErKgIzE3DBKgmgycyAxV+1VgoIqK24L1W72Fb7axv7a127qU+1brgAiUJta60ikAlRNquiFpgJIFq1VIUsM4GwJJl73t8fgLWUkLnn3jt3Es7neXieVuac8xLI5J1zz3lfQFEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURVEURckAHe43/YHoXUw8NlvBuGQXgTqYuJWZ0oBIEdOnAH/EHs8/DY0+alu3dLvbQSqKoiiK0nN4u/n9UwFEsxGImxgMMEBgALQ/7SSQEPAKQA9GdgJ4G8CbRPxm2qC1OzfGNrsatKIoiqIoOau7HawlTDw5W8H0MNtBtIRZvJBntL/ctGnVTrcDUhRFURQlN6gEyx67AbzEjEdaGybGgCrhdkCKoiiKorhHJVj2e4+JHzXa+8xt27K40e1gFEVRFEXJPs3tAHqhE4npLm9+xz/8gehdvtET/G4HpCiKoihKdqkEyzkDmPgHZPR9zx+M3Dp0aFk/twNSFEVRFCU7VILlOPYzcEdbQf8NeihS6XY0iqIoiqI4TyVY2XMCGDF/MPJwSahioNvBKIqiKIriHJVgZRcxcFUHa28MGhUZ4XYwiqIoiqI4QyVYLiDQKI+GN/ylka+4HYuiKIqiKPZTCZZ7CpjxZz0Y/ZbbgSiKoiiKYi+VYLmJ4QH4fl8o/AO3Q1EURVEUxT7d9SJUsoCY7tSD0d2pRO0DbseiKIqiOG2axxdoPpmglTLxSAJGgDEMhEIAA/f/6gdQCuA2BtqIeDsxbWJgM2nY1AG8sWtDbJvLfxBXlIQqBqZBJ7OgE6DRMDCKARQQaAAACIhOAjWB0ESM9w3C5oF9+8c/XvvC7mzGqSq55w4G6IpUonau24GYVTimYqjRQUe5sTZ5kGbNs9Mgra0gr09btr+BMlUYigQNQ7hSC82jYa/h8ezJF+ndjShpQXxRhxtx5KqjxkwesLejc5SZMZrH05iM137kVEymVbFWvPlvp1qZohOd77dWT0zaFZJVR12yarBheI6VHU8wjMbq8e/YGZMVBaGK4ZrQvgKiMAhngeGzYdo4wHWAFkvtTi/BB/V7bZgzx0zz+AOtAQHjTA18JoPOhIbQvidApqTBeIeI6pnFC6mGolXAIsORkPdTCVZu6SSicDJeu9LtQMzwB6P3Mvh7bscBAAx8SuD3QLQR4JVMWNG6oe49t+PSg5F3AJzsdhwAGMCnDHyoAesE0VpNaKuTDUs3uB2YW/zByK0M3GFyWCKViJVi39czJ5TMXvM7Zr5OegLGiqb01kosmu7oD51MDJ/yUp+U7v8biK18z/ykqbr8/2wLSoJv9AQ/jD7TCXwJQOXo5meuRSkCFoJoXjJeuwo59G/TLF9p+EQY2oUEPheELwEY4MAy2wg0L20Yj+3ctHyTA/OrBCsHfeJl79imhiWfuB1IpnIpwerCuwBVC6YFOxqWvetGADmUYHXln0z8V49B81o2xta4HUzWVFR49e2e9wGY3ilhaNHWxLKYA1FJGT7lpT4pv74awGmyczDhtuYF5XfaGJaUollr7iPwjdITMOqb0lujbiWLhaWTjxXC+B6AKwD0z3oAhPUkcEeyoXCR07s0NiI9EL4AoBtBOBvOJqOfJwC8IIjv2BGve93OidUh99zzhTTS1UCV+ruxz0kA/1QjsUkPRp8vCFae6XZAOehYYrpWaFjtC0YSejA6B2PH5rkdlNN8jd6vQiK5AgCCuMHmcCzZsvjcdtIwA8AO2TmI8bPC2SvH2RiWaYNnrT6HwFZuV28Hi9luJFdFI8LH6KHIY0IYWwDcCDeSKwBgjGZCjR5sadAD4UuQvWRFil4ardCDkbdA9EcQKpDdeDUAX9WYXvMHw8/6Rk4+3s6JlVxDqPAHVl7tdhi9EAF8vgbtNT0Y+UPRiPAxbgeUiwgIAPy4vkd/1xeMTnc7HieRYPkkiXCeHggfZ2M4ljXOL99CTFdamMKrsTa/eM7KQbYFZcLR014tEYQnIf8DVgjiS5qemfCxjWF1r6LCq4ci3zG81ADG5QDys7p+104C0dN6MLzCXxoZ43YwBysJVQzUg9G5EFwH4BSXwyEGTSevEfcFw99DRYXlS4AqwcpRTHyXSgAcNdXwUoMejM5xO5AcdhyBn9WDkWWFpZOlDxvnKv+o6Oj9n5blMDykkfyZJ4c01pQtBPgxC1OcyHu039oWUMaY0nnex8E4WnoG0B0tC8YvtTOq7vhGVY7Vt3nWgvErAK4kpt2j8Syw1h+K3IPQtJxI/gaNioxIw/MmwJchl3bYGP0IdK9vu2eFPqpimJWpVIKVuwpEHv3K7SB6uUEAP66HIo9h+JQ+bgeTw6JCGO/oocrz3Q7EVpqF3av9mHH50KFlrtwOPZyB+R3fAtPfZccTYU7xrFUX2RlTd4pmrbkewHnSEzBWNH+893b7IuqePxS+gTRtFQg5tzt0CF5m3KKLllW+0dET3AykIBQ+w6NhNTNGuhnH4RAwDprnbX8oLP1vUiVYOYwZMwpLw+Vux9HrMS7X8zpeVk24D6sQrP1ZD0ar3A7EDvopFToDs22YqmjnoP6zbJjHVh88WbkXQpsOYKf8LPSQPmtVVh6BFs5+LUjAPRamaDHyxMWor0zbFtRhFI8cP0gPRv7ATA8A6Fkfzgink+C39EDkAjeW10OTTtGYlgAocmN9k3QG/ckfDF8jM/iw23IloYqBHVq61x50ZTGASDN0AEBa6Bq0LwiIL2gajRCM0QScCsCV+k6fIbyYisdyumdhD7hFmBniV1K7xJedqCXTA24RmkC3pxK1VW5HYYUeinxn/yMdO7yTSsQs1aBySsnMVZcxkXxtvSyUbrChJANDowua5pf9xdbAujBoVKRI0/BXAly9DGADBnBLKhHL2pMS3+gJfjL6vAVgWLbWtAsx3Z1sqL0VJspf5M5zz9xE/sDkEGvGZGKazmA3bp8xQGNTidq3XVg7I70mwQLATDWtDbWzYXMNmd6VYAEAvpfNN2Z7VWl6cMW7AGx7TEJEE3O1fl3JrNVPMXCp7HinSzdYLslAuLdpQfn3bQypS76Rk48nj7EEwEnZWC8bmOgXrfHaH8P5ulmkByPPw8pj4P+0AyAD4EHIXleauanExCuBKpHJi9UjwsPjZMPSDal47NfJRO04Q2Akg37PQDar5RIBt2ZxvSMaEc/0BaK9Ill02D3+0khO76x2xV+64lzYmFwBAFjkbNN2zTPgOhAaZMcT42dFF61x5MOlDSUZXm/q8P2vbQEdhj6qYhh5jRXoRckVABDzj/RA2PEPS3ogfBPkk6sPiXAPEZ/vZe+Q1GAjL5WI+VKJ2sJUIpaX6pfK96R5KJjPBuhyEO4D8Db21biyEVGmyRWgdrCkFI+cNCTtEfcAmIXsfA070x35x7RtWdyYhbVMk9nBYuA1AtosLczoTxqKmHECADsfZbeToC8lN9aut2tCiR2sDgCvWlqU4QVxMUBFAIph79cIAFKa1xjdsq5+q83zOsofjLzMwDk2T9vpSfPxzZvr/mXzvLbwX7Kq1GPQ6wBkD+S/h77i1Ka5Eyyc6fpPR097tSSd711n4dZgyuPxnLZt3pn/sCumrgwcPqXEm9+xEsAIB5dhAP8C0AhgF4C9YOhMGEDAUDh8Q5GIbk3Ga+9yYu79jwbfB6CbHPoemG9JNRT9RaZgqn5KhU6d3nMFYzaBJ8PaTtfrqd3G2WaOkKhmzxKaNi37GMDFBaHoPI35aQCDHV4yL69Px3QAv3N4nawhEtek4sulbzn9h4oKb2GTdobB2rnEfCkkC0d+Th9oeBRAGdxrN5FMJWKT7JuuSvMFXj0FoChpiAIIS/TyOpjOac9jAL5sQ4BZMWhk5UgGnOhOkWd46GoAP3FgbsuS88ZvKJ65+tsg/F5yigOlGy63JyKmdN4aKyUZmAlzspFclYQqBnaKjpdgf3LVRISYANURjL8NbN27eevWNXu6enHxyElDOvOMUgg6G0CYgDNg41MoZr5DD4a3pRJ1T9g152dE3+8CbC65YjzVJ89z/bZ1S3fJLpt6pz4FoBpA9cAxkwd708b1AH0LYL/JqbZpXmOq2fO5agfLov27WX/FvgPxzmGsTjXExju6hiSpM1gkTrEtwfq8sWPzfHv93yTmO2HxlgqDZrQmahfaEZbEDta2VCImXQ+oO4NGRUZ4CLeBMBtWP2hpNDW1ofaP9kTmLD0Yvn/fG6wjtqU68o/DlsXtDs1vWfGsVfMBsnB7kmc2VY9/xmocRbNW30DAA9JRAPc1V5ffbDWOTPhCkRpi2FOygmBA8POk4clk39aXsXZtp+xUhaWTj2VhXMz72vHY9ci7QxBPtLNlTEHonEKN0x/A3A6cqbNOZhSPHD/I0PrcyES3IrMeh50ERJKJ2Aqza6kzWBY1bVr2Me2lSiY427+NUGZnCf9ea+3aztZ47aOdGkIALL1JaMQ/Qy/9ELJzY2xzqiH2TdIwFsBmS5MJvsuOqsdOKx45fhBA33BwiaP8+R3THJzfMursuAaAhca21ks32FCSYa0/mfqBlRgy5QtFr7IpuUoDmCuEFkg11E1NxutesJJcAUDLhqX/TCZid6YGGyMJuJghf87uc/I10DP6KRVmH+V1iUTnhTCRXDF4Y6oj/zonkisAaNq0ameyoe4XYA4BeL671xPjZpnkClAJli2S79e2CgPnAXCykTDBY6jG2xnatSG2rY/XE2bgZdk5mDHSHwz3mMdfMpIbYuu0jvwvAXjBwjQn+bZ5ptoVk1MMb59vAChwcg0GcvawOwA0Lqps01ibDvmLOrqXaR6mLZR6vDx8ykt9NMHVkD8L1gZNzN6y+FzHdwn9pZExYL7P6jxMWAPSvpRKxC53pNl8fX06mYgtaO2XOpmZvg/rZ1uPR6dHvrTHwUj7mqmXM92ajV3gVEPdh6lE7AIwfQP7zrwdytxkQ+xB2TVUgmWTnRtjzaTh69h3ONkhfJZzc/c+29Yt3dW62/gaCNKH1RmaVIG5nqRly+IdqY78aQCkywzQvsa2uYwE4/osrHNGQSh8RhbWkba9Ztw6AsvvABEmFnmH3iIzNOn332Oh3hVAuLpp/gQLO3CZqtLYwOME9LUwSZqJf9ganzghFV/2jm2hdWXt2s7Whtp72fCMAfCGpbkYX7OjD2nh8CkFBI6YGNKS0gpfsrquGamG2qc1whmH2AF8PbXbsPSeoRIsGyU3xNaB8HOn5ieQSrDM+qB+r8ZiJghdHh49HAZP3vdoqZfbsrjdSBtfA/CR1HhCWUGoYri9QdnHVxqeRKBR2VhLg2a5BY/TGqvH30+MP8mOJ8L/mS3dYENJht83LSivtjA+Y/7AyqtBON3CFNuJREVrvO5upx51daV109J/pKhwAhM/ZGUeIv611fc+0bfzNJipdM9Yh/giBzcpDq0lHktQvlEO4MCjQKlD7QdTCZbNUruMe0Fw6qr2ULd7SPVELYnlcZbc6iegb6enT69+THjAzs31TQTcJjmcCFrOPiYkQdlLepinDxwz2embxZZ19mmfA0D2Fp6XNF5QPGdlRj+Aj572aokgPAnJM43E2NC3E9+RGWvWwDGTBzPhF9ITEP4hWJuQjC9fZWNY5sQXdbTG664j4EeQvQnNOMbw9LN0K5YNPtHM64l4u5X1rEi9U58auGP3OQCeI6Kv21F+5rAHU0tmrV7ixJVmjbWjt9eM25bJa4tnrXbrmvzhvNrU6ZuERaH/zrQ/qN+LQPiXIPqNIysLnArgfUfm7sXyOO/+NKW/DYm+YQRMBLDI/qhyTzIxsUYPrvgegFPMjiXGJAB32x+VNb7R0RNg8P9IDN1B4JcZZPZRSR9vp7gKcG432w6pJytTRbNXzSCmlQDyJabIsHSD5ZIMu4Sg6VsXlUntQpvlNYzbAJi9xn/AB55OnpjavCwn6qElE7E79FB0D5h/LTOewTcWlk6+v2XD0n9KBUDmbjcyqFhqHZvsL5PxdbvmUztY5r2fz/lTD5lc7Se0vKcBOHRIT+TsY5hc1tSw5BMGPyc1mKnM5nByWJUA0dNyY6kMmGa1tpbtyODrIPFeR0ANaZA75KzxNRg7Nuf7uDYvGP8GGNKV0Ikwp2T2mhmHe03RrDXXw0J7FAaua362zI4bct0aOHxKCRhXSg7fbgick2vFZlPx2t8Qk+wHn3wh0lLn7QCAiEzVJGQgCFT1mryk1/xBsiQJwzPl45rTmw73oh3xJS0AFjsRAIFUgiWJgFrJgQH00nINh8Ja91eXu9B/0KgWU48EnDZk7Hn9AVwmM1YI8WjLhrrVAOKmBzOO8e3xm7o95ZammrJfIoPr6l1h5t/7L135xUP9ntWSDAx6orm6XDLhN8+T3/FtAP0lhgqGNmvnxpi1kicO2d+kWOrvmEFXFgfO+YLUWGGuxh4BR+ujVk2UWSsXqQQrc51MmNb07JkZfQMRSf4w7w4jp36A9SiMOsmRA0pCFUfZGksOa11f+z6IpdoyeSm3dlh37d0zG0ChxNC3WzcuXwsAIHpcZm0C5/xh932IO2FcBuBDyQl0T6c2/+DSDdZLMvBm6mvcJBmTaUOHlvUj4FqpwYSq1sSymM0h2YkNgcsBmH7UR0DfNNJSXxci8+VASBO9pveuSrAyxKCbmheUZ/4NZJC1PnJdIQxzZN4jQKqh7iNIltHoRJ5jVdVzkqBPZIYxeXLq60RCLskhxmMH/rdhsOwj/4l6aJLps2xuaK2emCRNXIJ9BTHNO0TpBoslGfZqmphuZ+/D7uzy9bsA5nvlAcDbqXjhHXbHY7edG2PNxCSbQF4CiV18Ypg+tM7AOb5QxLZzUG5SCVYmGL9tri4zdeU1mc7bDILp5pQZxNL7SwY4h0GQ2pkh8EC7g8lpGielxrFwtJCnGfqoSWeDMEZi6G7uY3xWDmDnxlgzk2xJA9FDdrGAxvkTVhBTlez4z5dusFqSgYAbts+faH8rrcMQTJfIDNMErpdpROyGZEPtiwD+LDF0mB4Im350J8BShVWJ8VRhIDpOZmwuUQlWNxhY0vRJu/lDflsWt4PNb8dmEM+R9YPeZsws9YlYMJm+fdijseRtHqLcOeSuSSY3hD/sbxL7b6w91sWruzOrIHSOzCNKVzSOHHcnAUslh3tJ4wVHzVpxgpWSDCAsbKwul3osK6skVHE0AaabqxNhUcvGmLNt0mwmWPu+1Id/jS41PYaFbIHV/oL4+cLScLnk+JygEqzDITSIzvwZqK+U2zYHWmyNB/ueh/eEvm+5ikiuAbSHWbqje89EQ6RGSZy5cEJh6eRjAVwgM5ZAjx7831oTy+oAvGd6MkY/EukrZOJwRRUJYu1SAFKPiAGcaMDztnxJBt6MPiLrX69OeM6B+abnzBB3OhGPk3Y0LHuXBZlvYs84FyaT5taNxe9A/ufgYCFouT8UvqGn3izskUFnAwHNWprPSy46vdXCNNZ6QnXB/5E3kw7gysEqKrxgkkqwQEbWzoK4rTBYGQJYsg4Q2/6hQoYhjGtg/gcmGLwxGa89VMsgJkCqPxsRrs3F8hVd2V4zbhs0mgVIH3GQfUzcDk2bmc1zV58RqJQYFUvFl2f1MaZ9xC8lBn2hqDRqshvCIgOEv0qsdUA+Mz2gh1a+7g9GetztQpVgHVoHM6Zuf3a8+U+s/8mR5/JGP0+PebPOJb5t2hjI/pvv6Gv7495cxdC+KjuWhCZbGdw+w6f0IUBqF4RAXT4K9JIxF0CnxLTD9GDyKzLxuKVpflk9rFQzl8DM32maX/ZWNtf8DCFsfgieciKUbGhtqHsL4A1mxwlm018nBlv/OjGPZeBVPRheqQeilw4dWibbLDyrVIJ1CAy+oqmm/BUbpnLkvNQOFDiyM9bbEZHMp1QAaGrZsniHrcHkqrFj8xj4puRoFn3SG+0MR4bep+MiADKtajrSHfld1lxqjNd/CkCyEa2w0oPPFU0nld0OICulBxj0XHPN+AezsdbB9FEVwwCYKogJYFe+1yPdyzEXEGkLTA9iNt0PtzVetxzA26bXOiQaD+Kn2gr6f6oHo8/rwciN/sDkUuRonUKVYB2EwXc0V4+fZ8tkBCfK/ne60QyzVyCWrSYte1Czx/Hv1q8EcJLMWCJs/q/D4W4QkCvNAHq+bcviw94yJQ2Sh90pXBiKBOXGuqSKhMbabBA+dXiljzo7+SqH1+gSEZn+eyGmVdvWLe3R5zKZscT0GEDm3zCDRJXEuMMpAPh8APcxGev1YLTZF4y8pIciP/EFIpMKh0/JidvMKsH6HAL+2Dyi/Me2TFZR4QWb/lSUiSPmLJCdfKWTTgfT2VKDGT3qlpAsPRA+jgm3S0/AsGPX15LCUZEyEE6XGSs00W3ylNxQuFiymTsZwPUS41y1vWbcNhK4DIBwaIlOwXzRjkXlrp3dY80z0uwYoQnZosU5I5WY8HcAzWbGMGi4zHnCVHz5X9ih7ib7sJ+AKWDcToSlIr8jqYci63yh8IP+UPi8/R0dsk4lWP/2tuYZcCmqyJY3Ev+n3gAkDtlmQD0elECGIV8d2EM9/s20O4XDpxTsP4wqvetK0rWi7GNoktXTCf9o3XBWBt0XFhkAPyG1BONS/wlRn8xYNzXWlL9MoHudmZ1+0FIz3tUPMMRsOsEC8IbtgWRdlSCmtWZGENDXNzp5nMxqHs1zNUwmdBZoYIwmpmuZ6S+79uxu9gcjL+vB6Ld8peGsdUNRCdY+nwjh/eq2eSfbtuUrNHaofgcfMYet7eILRGaA6EKpwcSNqQ3+FTaHlFOKR04aIvLbXwKo1MI021r6plxtFbKvlhHJVYAWNBeoyuzDlSEeh9yOzkDuw9+UGOe6xo/3/i+AVbZOSnixqXrcb22dU84wswM8HpGTPQfNYhKbTA8SYpjMWi0blv6TmL7hSAHubhDQl4FzAL6fBG3Rg5EN/lD0h/vLuThGJVjAHgYuaHnmDFsTF2I4c2uIaYsj8/ZSvtLwiUT4vex4Bi3qKVWaZfiCkyJpj3gLoPEWp3oYa9fK3LCzTSdrVwPINz2QYHgMkfGuVGpj/QfEJNs4/PoeWdOnvjItSLuI7NuB2Nru8XwDILZpPmmCTJeV2N2yrl7mMXEOMv/zhARJn29KNtS+SIJy4cJHiJnvFML4wBeMvugrDU+GAwfle943ur0Y4DnN1eWv2zmpfkqFzoSonXN+RpModniE8o+KjiZBr0KuvxgAsAf4nZ0x5Qp/MDLRH4guIYhaAFYbWbd1anDlBthnxo7NA+hqqbECi5s315n6gSmo+/NaXTjJH3z1HMmxrmpZMG4rC/4GAKtJUVojumjn02dm63HRYRGz2fZjKVj/GuQEkioCavrr9R+SDbUPAbgJufE11Ah8Lglaogcj632h6FTYmGgd0RXBienHjTXlz9g9L7d7ryTivnbPCwAEVjtYGfCHwucx89OQT67AwMst8VjCxrBcUxA6p9AjjDLWEAWLKAOltm0eMN29a0PtNnsmk+Pf6/s6A1+QGkxd177qSisVPa+juRFMJWbHCmg3wNEDvw7qz6+inbbJV2oHAGzZ3lGQQ2eYyGw5nV5zDpZBO83mOQSy3A83lYjd7w9Fmxj8GBi5UtMqRMx/0IORtzSBG+xogXTkJliEhY3V42zvgD5k7Hn9d+/ZfaPd837G0EwXhzuS6KFJp4DFT5nl2qR8jiDSbrMlKDmFeij6prUpOB+MAQCKwekCJux/L7VvJ5yBhkE7d/3K7doMLOgGyT/Wx6nB6RdhNo2OL+pAMPI0gO+aXZDAXy4IVQzfEa/veR+W2j0PgtlKcgUAo4q9rXc3Ad+2JSarCHkmcwzZ1mk5h9joZDL3IIuBPDvWTsZrq/VQZRzQFgIYYcecNjlNaFjpC4Uf7uvx3mKlHMcRmWAxYbW/JXVpkwPP/3fv3f1dAEPtnne/luTGCXFA7vhHb1M8cvygTgwoZq8YoQkeD8JXwOJUe2anp1LxZW7Wv8oD81gX189EBxO+sXXrmj1uBuELhE8DQepSCQNPor5e6gemx+N5zDAM0wkWAE2D93rkSoKRoaJZa64F88W2TEa4efDMVSu314x/zpb5LGDmnWQuO3ekgLQbBLRBpj+XENlWKigVX/73oUPLTtlVMOBnDL4ZuZOTaMR0bbthTBg0KvL1nRtjUpcacuUPk00feoR24ZbF57bbPXFhsDJkMG5zsKTsqxnfdMp1rL2jByOWpkgDIBj70mQ7v+iEf7G2V+YH5xGFgRt3xGOuP+ohkOyOMTMZUiUXAKB5/dKNejCyEsAEiZUvLxw+5ac9pUPA4JmvjREQv7JzTkH0RPHFKzc0zZ9g/iabjQhmEwbrj8hyhkYFYHP7DAxhay3G/R/Qbikqjc41BN8JQLpVl+0Yoz0avVYQipwj8153pB1y36mxdv72mnG2nxfxnxD1CWgLCXDk7BUAgOhVx+ZWDkgz+NLW9SuTbgeS0xj/15qIPex2GINGVBQzYYbcaK6z/JiO6VHJkYM4r3O2pbWzpHjOykGCxELA9rMygyC0hUOnrXb7DI7JM1Xsz5VK4TYwXdOKSXPkQ0HzhtqGVCJ2AUCnAVgAub6fDmC/BizzlU4yXcD4SEqwBJhmb68Zt872mYdV9OV+vAhybQQyRsSu1hk6EhDjptZ4Xa8vLGoJ4/9SDbGfuB0GAHjzvFfIfqghNn+4/WD9+/f7A/bdKjONia9HjvZQ+zze63kCgEwxzkyMac+nXzo0d0aYyXQrIKNvOpfODEmTKbKqwXC0dVIqUft2KhG7uFPDsWDcDIbFs6g2YPhIiD8OHD7F1KWWIyfBIny3qabsBbunLQlVDNQHeP4CxiS75z5IIrkhZn9yqPwb8c+TDTF3yw3ktnYQvpkryRUqKrzMfK3k6KZkZ77lyvMfr31hNxOqJYeHfKGwbAPyrHdmNNkAABjUSURBVCievfpmAk91cg1mvq5o5ip7znZJIIlimySM0U7Ekm1EMPvnEP37DnzXkWAOsmtDbFuqIXZfqiH2JU+ahzLjCgIvBOBWse1jvfkdj5sZcEQkWMyY27Sg3PaKwb7S8Imd8KzOQnIF2rdlqjiDiejWVLzOnj6UvRFhPUgbl4rHnnI7lAP0Ju/5AL4oNZh5HrYstuUcppWdMOKcKLp4SEWzV30JjLuzsRYRPVQ0Y00gG2v999owf4CZqML+SLKreOSkIcymdya3frz2hd2OBHQYzZvr/tXaEHs8maibkUrEvuhl7xAiPh+g27Hv1le2YjqvIBTNuI7dkXDI/dXmtE/2U24XqjR/YOXVLPgeZOdGCQvDU5OFdY5EO5hoTipe6/ptphy1g4C7k+35v7IrIbGNkOw7CIA0GuIPRO+yJQ4GmNAGmfcCwnl6IHxcqqHuQ1tisYlv1go/MT0Lmcr4cgZqGi8cctWbZ378yOlZ/QHOrG00XfOSEca+x7u5UCxTSlozIqafUBNcvZBwQFPDkk8AvLD/F1BR4S1o1E4jxlnEdDY0TATDkb6fxFwFYEkmr+3tCdb7+Zw/FYtCHTbNRwWh6GSNV9zBwGk2zZmJ+tZNS/+RxfWOFCsNQ1yxc9PynHjTyDEtDH7E6Ojz67YtixvdDuZg/sDkUoYh/XiNGTNyoEsLwPAQtGsB/NDtUP6NKQ9r5gI4PrurorSjrf0+AFdmc91Uv+QGfY9uNkEe6g9Vlifjy+3tz5hVNN30EIHXHAjEuvr69A7gdez79UtgmscfbClnwlQwvgbZne5DIGBcUWk00LyhtqG71/bmR4RJGJ4pH9ec3mR1Iv2UCt0Xil6lByPrNeaXkd3kCsxke0HUI9wnAF2eSsTOUsnVf2NgL4QxtjVRd2suJlcAADKkd69yDRNfMXRomds36T5TNPu1WwDLhXol0RVFs9d8I6tLrl3bycBK0+NYu8SBaLJi4PApJSCYb9nkoR5yAWiRkUzEVqTisZtTidgwATEOhMdBsKVmn8E8LZPX9dYEq5MJ05qePVOqONjQoWX99FGTztZDkR/7A9El6PB8SswPAwjZHGcmXm9tqFWVRW1BW4jpulRH/vGpRO1c9ODtfScR0Jc17++Qozfc9FMqdAZcOxTtgKK2ggEz3Q4CAAbPXjOemH9hYYpOJv4FLHxvEfPvCmeuzO57LWO5+SGY6Rs9we9EOE7Ly++4EmYrshP2pNrSubmDdXi8I7H8b6l47Iq0xzMMhPsAWHqqxUxnZvK6XplgMeim5gXlUiUNfIFotK2gfxKaqAfjZ0w8GUAfm0PMHAkrb3YKsBnA/RpTWSpRe1KyofahnDtLdCjEjexpL7TyC8D3pJcHn6sHI9+x8U9kn07PHAAD3A7DXvLnyexSMG11oWBeAGtHR25rXjD+f8H0awtzDNCI/lg8Z2XWCnoS0TKJYQUk+rj+92bWUWMmD2CJLgIkaAU+qN/rREzZ0rZu6fZUPHYzCTodwN9l5yFwRh1Det8ZLMZvm2vKHpIZOmhk5UgiLISbCdV/ejUVX257aYkcsQMgw+okDG4nYDeIkmDeDeA9ML3HGm/ME95V+w9D9jxMwoZip7/2BSMRAqZIjr/DVzrpldYNy9yvQ/OZKg284jq3o3DAqf5QdEIyXmv+UZUdqljLf3fNArD5wpOf89em6rJfAUDTJ3t/WDwk/0yAzFe5BwDQCOzVHgGQlZ29VKL2bV8wvJFAo0wNZNw8aFTkwZ0bY80OhWa7jrRxE4Bis+NYE73molVyY+36klDFhE54/ihZBaAEGVxy6FUJFgNLmj9pv0VmrG/0BD8Z2l8AzpUt3w6NcC1662MsEmel4sulP0EoGWHD6/mmJ238nQCZBr35JMQzhcOnnJYrLV38pSvOZYET3Y7DGXwDZM4C2aBk8+rbGPRlC1N81O71fBMHbg7UV6bF7Ndmaizewr4fRhL4ouKZa2JNNWWWC8JmQgPNY8DsE4NCL/GdAK5yIia7+UPRLzKzTBP73d50e6+6ad0Yr28rHjl+quHt+4ZEuQpv8cjxA5s2rTps26De84iQ0CA682egvtJ849aKCi8ZfXKrozfxPS3xWMLtMJSerW3d0u0ewmWQT9RP5Px22XYw9jNyt26UVcyYWjimwqlG8V0qnrn6bAZVWZiiUzBftPPpM/9jF6dlwbitTJgJQH6nmviBkotW29TAvbu1aD4A071emehyPRA+y4GI7EYMfhASj9cZ/OfukomeqGnTqp0QJNV3Nn9gYbf/rntFgkVAs5bm85KLTm+VGe9r9NwHIGpzWNIYaBjYukfdHFRs0RKPvQyGdIV6Bk3Xg+HL7IxJRkFg0klMnDPfpw7wik5PVndCjrpk1WDsq0TvkZ2DCd9uqRm/5lC/17ygPMagO6UDBPqyhoWFs19zvPdfMl77EUB/lRiqgWjBoBEVph+7ZZMeit4Mxv/IjPVo+J3d8eSKZEPtSwyYbf/TkUnB1d6QYHUwY+r2Z8e/JzPYH4pcT4xcOtPR5iF8fX+HcUWxRWqP8T0wLLRaogeKSqOuVNo+QCO+Eb3jPatrGl+DYRXONYz/vCrWhIH5AIZIz0FY2Lyg/LA/fJtHjPspgWUOkR8wXIPIyi6qkL9UNNST56nG2LHmbuZliT5q0tlgli2sW9eyoW611RgGDp9SUlg6+Vir8ziACRw3NQBoyeR1Pf3Nihl8RVNN+Ssyg32BaJQZtrfQsYAZPEc9GlRs90H9Xo3ELAt1YAYYQix0q15T8cjxgwC+1I21s4qpxN/f8/VsLFW8eU0Vg6y0+XpXQOu+KGgVCWLPJQA+ll6JMb1o5irHPwjviNe9jn2tV8xjTPLt9j8FVOXUz1V/YHIpNP4TJKvy7y+7YU1Fhdeb3/GsEMZr/lHR3OvjSObOoxNjayav69GH3Jn4juYF4+fJjB00KjJi/43BnPkaMHBXa6JukdtxKL1TS2J5XA9EbgXJfqig0p2+/r/EVlxvb2TdM7x9LwVD4jERxxh42P6IukdEATBulxh5A4D5tgf0OUUzV4UByBx2PmAvCcxoeWZcRpcftteM21Y8c/UsEGoh+Z5LRL8unvXa35qqx62VGZ/5OqKKWYtAog4cEc/UQyt2p+LTrgYWWb4lbZUeqjxZsPEyAXKXt4hfaY3XWS4uqjd67wW4EgBY4+WFgehXWhpqc6emFpO5s4+EjFpb5UxyYRYBf2w6qfwnMmP33RjECzl0YxAgPNYaj/3I7TCU3i3VELtfD0UmyZ7FIMZ1eiBcm2qo+5PdsR1uWcF8A0nUPWWmu1sbYlYeT8mrqPDqjZ6rwDjGzDAGn1kQCp+xfzfFdiXTXj+atfQCsPy5KyJc3/hM+dtmxjTVlL9SMnNNFRP/XHLZPoB4rmDa6tN2LCrP6BGNjGR8+So9EHkaBLmK8ozL9WBLcf9+581yozHyAXooUgngTwTpnnydJLyW63zpgfAlYL75c/+pSBDH9FDkulxoHl84pmKoSJu9mczrM3lVTm1lmvC25hlwKarI9I2PnLwxCMxNxSdejd5akkHJJZz2eOZIHOr8N6K5+qiKYfaFdHi+0vAk0/WJAIDwj9aGiVIFh21RX5+GwFyZoRo0ZwpYViz3sje9ECxVtuOA6sYF5VJ/rsaacXeA+S8W1j4uPw9PAuxol4F0nuf7AFmpQ/fV3Xt2/c2lc4vkC4V/AMZSiw2P7082LN1gJRBfIHwaNDrUDnJ/MJ7Ug9G5Q8ae19/KGlYZnR7TLYNoX8/DbvXEBOsTQdr52+advEtmcK7dGCTgkVRi4pVAlflkUVEk2FC6QSfN+0y2DvSSZGkGAj3i9veV5vE8CpIoU8A8Y0Bp5Ci74ykZ0vfnIEy0MEU8f2C+hWbMxB1puoyBDyzEcF7x7DU3WRjfrbZ1S7czi+9bm4VKDcFv6IHITaioyMrTooJQxXA9FFlCTHfB2hOqD73GXonH2/82cPiUEiL6ExiHObfJl+3es/v1wkB0nJW15E3zaBrM1s5sp44+GTX57mkJ1h4GLmhZMC6jA2YHy6kbgwSDiX+YTMSudvuHgHLksV66gc/U9/qkHtGboQfCx0GTqkSf9giP648fWjYs/SczLZEYmp9nkIVE5r+VzFp5LoOtJA1tgrTpHz9yuqXHXjsWlbdA0EWw0g+Occ/g2WvGW4mjO60NdY8ReKHFaQaA8Ft9u+dNXyBi5ULBYflGT/D7QtGfE3vWS1Ym/7xOjekiS3Wv9h9qB/DFDF4dEsSrfKHwg/opFbr0mhL8geRVZouMMlCXaeHlnpRgMcBzmqvLpc4l6IHwWcyw0h/LTi0s6Mut8bq73Q5EOXJZLt3AdJsvEHV2N5joW5Jnhf6cK22SCHhEbiBfa9cuYeFFrx/LoKdgoYE3g69rWTDOlhvOzc+U/Q1Mt1qYIk+wqBky801Ha09RR58rAdpiw1QnE2GpPxh9TS+NXojQNKkbfQfTR1UM8wUjd5DR5wNi/hEBdpT4uNXqAXS90fNLAJUmhmjEdC06PBv1QOSmbJQq0QPhs5j4N2bHaUC1idf2DAT636bq8c/IjB00KjICpP0ZktdUbVYL5tNaG2rlrgIril2sl27QiHh+SajCynmeLu0/myFV4JRZMqlxQGpw+kUQ/iUxdIhvj+8CywFc9WaepqVrALKQjPBDzdVyN7a70lQz7jcE/FF+Bjq2gzqfcvI81v6diukA2uyYj8FnQvBzOrd84gtGH9JDlef7T4iaOidVGKwM6cHIjXow8go0z/sE3ArI3LA9pOdSiZiljYh9h9oh+wj3KBB+q/f3vOcPhW84asxkR5q6+wOV5+7PCcz2Hd6e7MjP+KZ/z7hFSFjYuGCcVDXgwuFTCoTW8accuDG4g4luaY3XPgp1mF3JEftKN4RvA5HpT3L7HdXBnicAnAub/13v2rvnYgIKTQ8k/KM1MTEGuHe+/T/U16cRiMwF4cdmhxLoWwAslW4pbuu4G4CVx2nr+nbKtRM5POLO/OWXezv6nALgBLk5+Nyi2a/d0rwA99ga2uekErVv+0rDU0nQC7DvQ3ohga8Ba9dwPzb0YLgBoE0MbAYjBY1SEEIQaf0IPBDAcQyMAHGpYJLs7ditV1O7jYth4ft44PApJaCO39sQyxBmeqA9bfzCH4zUCCEebd243HJ5joLQOYUeNm5l8HcANr3BxEy/xJbF7Zm+Pud3sJiwWm9JXfpZE1EzKiq8Ir/jOQBB+yPLmACwQPMaodZ47SNQyZWSY1INdfeB8KLseAK+rIci37YzJgAgwVL1tnLhcPvBpA+7AxN9gfBpsusWz1xzHoCbu31h11KawRduXVTuSGeJ1JOVKU0zLgSkd1FBzL8ouXillYP73WrdULeUiC6DRK/CbjE8AJUCmErArUS4m5gfJqJHAb6fgTsYuBpAJZxKrgjrkW98FR/U77UyTduWxY1guhaA+Z7Ah1bAwNWkaW/qwcgWPRi+vyAUPackVDHQxBxUEIp8yR+K3KNx+gMGfw9yuc+HrXvSD5gZkPM7WF6Nv7Zl8bkZZ4yflwM3BmtB2i2p+LJ3XIxBUbrDaY9njidt/J0geX2fcVdhILraruKB+qhJZ4PEGImhOXG4/WAtG5b+0xeMLiHwuWbHkkbXAjB94F2fteo4gJ+E/Lkr1pivkG1Dlqnt8yf+vWjWmu/SvkbEMrzM2sKSaa+f2rjoDPnyI91IxmurfYFIP9LwsJUaYjno73kwvtz4Tn3KjslSDbVP64HIDhDmQ6Kx9GGcCNC3NOZvdcIj9GBkC4HfEaAtxNhOhCYB7iDW+hEwABoP23+A/QwwvmBxZ4MF0dVmE9Cc38HaNm/8dplx/kDkOjduDDKwF0TzWIjTU4nYJJVcKT2BDaUb8gTx/MLhU+w5C6IJqdIMyKHD7QeTPuwOzB40KlJkZsDwKS/18YKeg8wj1s/wb7bXjH9OfnzmmqvLHgIgf8aLcTTnpRdg2kJHE5/WhtjjYJrKgKWdnpxB/ArtpbMb4/W2JqaphtifAZoI4J92zvs5GoARDJpOwG0g/JaB+QRaCOKnmPhBZnwfwFcBfMHyaowHd8RrTd8GzvkES4YvEI0y4b5srkmETSD6DpP3mFS89lI7nhcrSjZZLd0A4ETOb7fclLdoRPgYAOfLjM2lw+0Hkz7szuinEc0xM6S10P9rAGNNr/Vvrzd16lZu+ZlGne3XgdBgYYpwSd4xjsecStQ+rwGTATQ5vZaTCLwwtUt8Ofl+basT86cStW+nvZ7TCZApU5I7GPWp/impIxC9LsHyjY6eQMQ1cP7xpwDRWoBuZyFOT8ZjgVS89jc74ksca+GgKE6zWrqBQdP1YFjq5t8BaS9dD8B8eQK3K7d3x0JldyK+HpiW0e5Mycw105nZyu590itoBhaF5OtUSWhcVNlmaDwdgHSdLQbdXjjzNcfqTR2QTMRWaF7jVAArnV7LAe0A3ZhM1M2weuaqO23rlm5PJmJTmOn7PXTX7y32tl+ItWs7ZQb3qgTLN3qCXxP8EgAnaqO0ENNSBu4A84WGwOBUvPb0VKK2av9ulTq8rvR81ks3AKAHpFuEDJ/Sh4DLpVbNwcPtB7Nw2P04PZj8SncvKrl49XAmtrKLyAy+7NNnyj6wMIe05LzxG0Dmz5t9jqaRmFd80cohtgXVhZZ19VtTg41KBu6EE4ffnfEea9qEVKLW1GFti7i1ofZer8dzKsAZVUDPBUxYw572aOv6ldItk3pRglWlaUbfh5lp8L4eUpn8QjOA9xloANFaEL/CwMsA5gJcBeLLmDjChueEVCJWlGyoPac1EftRqqHuTzs3xppd/gMriiNaEsvjEHybhSkGGEIsHDq07DAtMg5N79NxEYDBEmvm5OH2g1mo7A6AD9ufcNg3l/dlgYWwUBOJwXc2V49/Xna8HZoWlFcz6AkLUxwF0hw/jwUAqK9PtyZit7EQZyDD/nQuaQfxzwfu2D26dcOyN90IoHn90o2pxFlnEfEsAI5enLCM8VRre36lleQK6AG3CDNXJZIJTHc7CkXpDVINdffpoUgUjP+Rm4FK2wb1vxeAuabFDKnSDMjhw+0H23/Y3fRtQgBRf2ByaVcNeNs68h8AcKqF0F5p/rjjpxbG22ZQ/t7r2vbVx5L78xAqivOG/rQJcLydEwDse4pRVeYLrriSgJ9B7kOCIxj0EjPdvCOx7F1brglaUiWScdRg7Ng/+Hf7r2DiH8OOQ+i2oSSRuD6ZqKuxY7ZetIOlKIqNOO3xzGFA/nYR4Xo9EP5api8vHBUpA/AlmaVy+XD7wSxUdofQjGsP9d+LZ626CKArLIS1HULMQn2lXfWLLPngycq9BG0GgIx6vnXhR4NnrT7Hrpi6VyVaE7GH+/frfzyYvy37d2wTBvCCID6zNVH7Pzsalr3rYiz/be3azmRD7UP9+/UfDqLvEGGTq/EQDAIeSXu1Ucm4PckVoBIsRVG6YEPpBoBorj6qYlgmLzWI5Eoz5Prh9oNZOezOuPTg1irFM/42AiArCaYQrF3c9MyEjy3MYbvG6nHvEltqeK0JYF7RpauPsS2oDHy89oXdqYa636ba808E6HIAK5C9M7otTPwQSJyaSsTO3xGvy+XHlvu+VvHa3yTjsQCYzwYwP8uH4TsAesJIi1AyEbu6bd1SqbJQXelFjwgV17CxnOAxdXDXw/m2/kPOeYwnCJTxVjjb1PvMqpZ47GVfKHqNJmRbmQDC4x0L4IPDv6pKI6zYQkzmG6CTWJXrh9sP5jH4YeHR5Nqu5OOLANYf+L/sFWUak3R5DQbWt9SMWyY73kmNNWULi2eu9hPR8bJzcBpnwlLPQ0lbFrengLkA5vpGTj6evMbFYJwHwmk2FyptItByZlGT0opeRHxRVm9/2oRTDXWvAnjVN3rCjUj3PQ/EkxiIShc/7pog0BvM4hnDEPN3bq53rNzGYSv8lsxavYT31fuwlcba0dtrxm2ze15FURRFyWX+E6I+7mecDdbOJqZSJh4B4IvI7IlSG4DNTNhMoNcBoy4VP3t9T/uAYQL5SyOjmREFcDIYAQCjAAwyMcdOAG+DeS1p2pse4VmerfOaKsFSFEVRFBcNHVrWb3dB3xPSwEBizyBorIOZNI32MKiN08ZOr6BPmzfXuXmuK2cUjqkYKjryToQn7WP29AVBJ8H9QGACWsCixSA0k5G3vXVT+YduJaDqEaGiKIqiuGjr1jV7AMTdjqOnaFlXvxXA1sxevdTRWA5HHXJXFEVRFEWxmUqwFEVRFEVRbKYSLEVRFEVRFJupBEtRFEVRFMVmKsFSFEVRFEWxmUqwFEVRFEVRbKYSLEVRFEVRFJupBEtRFEVRFMVmKsFSFEVRFEWxmUqwFEVRFEVRbKYSLEVRFEVRFJsdvhdhZ/vUzjxvnt2Lto4sa7V7TkVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFEVRFKVH+X+nzdjGkIWbQwAAAABJRU5ErkJggg==';
-const ink='#102A43', blue='#145AC6', grey='#40566C', paper='#F1F6FB';
-const clean=(s:string)=>s.replace(/→/g,' a ').replace(/∪/g,' unión ').replace(/√/g,'raíz de ').replace(/[–—]/g,'-');
-const fmt=(n:number)=>String(n).padStart(2,'0');
-class Book{
- d=new jsPDF({unit:'mm',format:'a4',compress:true});
- constructor(public series:string,public title:string,subtitle:string,guide:string[],public count:number){
-  this.d.setProperties({title:'Praxos | '+title,author:'Praxos · Miguel Neftalí López Esparza',subject:'Práctica independiente de educación'});
-  this.head();
-  this.d.setFillColor(ink);this.d.rect(19,44,172,103,'F');
-  this.d.setFillColor('#5CCBFA');this.d.triangle(158,44,191,44,158,81,'F');
-  this.text(series,28,62,10,'#91D7FF',true);
-  this.block(title,28,89,141,30,'#FFFFFF',true);
-  this.block(subtitle,28,126,153,12,'#E4F3FF');
-  this.text('CÓMO USAR ESTE CUADERNO',19,165,10,blue,true);
-  guide.forEach((s,i)=>{const y=180+i*23;this.text(fmt(i+1),19,y,14,blue,true);this.block(s,33,y,151,11);this.line(y+12)});
-  this.text('Miguel Neftalí López Esparza',19,257,12,ink,true);
-  this.text('Licenciado en Filosofía   /   Aguascalientes, México',19,264,10,grey);
- }
- line(y:number,x=19,w=172){this.d.setLineWidth(.28);this.d.setDrawColor('#C2D2E3');this.d.line(x,y,x+w,y)}
- font(z:number,c:string,b:boolean){this.d.setFont('helvetica',b?'bold':'normal');this.d.setFontSize(z);this.d.setTextColor(c)}
- text(s:string,x:number,y:number,z=11,c=ink,b=false){this.font(z,c,b);this.d.text(clean(s),x,y)}
- block(s:string,x:number,y:number,w:number,z=11,c=ink,b=false){
-  this.font(z,c,b);const a=this.d.splitTextToSize(clean(s),w) as string[];
-  const h=z*.45; a.forEach((v,i)=>this.d.text(v,x,y+i*h));return y+a.length*h
- }
- head(){
-  this.d.addImage(brand,'PNG',19,13,38,38*64/330,'pra');
-  this.font(9,grey,true);this.d.text('EDUCACIÓN   /   '+this.series,191,18.6,{align:'right'});
-  this.line(26);this.line(278);this.text('Material independiente de práctica   /   exani.praxos.com.mx',19,285,8.5,grey);
-  this.font(9,blue,true);this.d.text(fmt(this.d.getNumberOfPages())+'   /   '+fmt(this.count),191,285,{align:'right'})
- }
- page(title:string,sub:string){
-  this.d.addPage();this.head();this.text(title,19,40,19,ink,true);this.text(sub,19,49,10,grey)
- }
- note(y:number,label:string,s:string){
-  this.d.setFillColor(paper);this.d.rect(19,y,172,37,'F');this.d.setFillColor(blue);this.d.rect(19,y,1.3,37,'F');
-  this.text(label,25,y+9,10,blue,true);const end=this.block(s,25,y+17,157,11);if(end>y+39)throw Error(label+' excede el espacio')
- }
- lesson([title,scene,action,example,prompt]:string[],n:number){
-  this.page(title,'PRÁCTICA   /   '+fmt(n)+'     Trabaja en papel. Comprueba tu respuesta antes de pasar de página.');
-  this.text('LA SITUACIÓN',19,66,9,blue,true);this.block(scene,19,76,165,13);
-  this.note(103,'QUÉ HACER',action);
-  this.text('EJEMPLO RESUELTO',19,155,9,blue,true);this.block(example,19,165,167,12);
-  this.line(195);this.text('TU TURNO',19,207,9,blue,true);this.block(prompt,19,217,165,11.5);
-  for(let i=0;i<3;i++)this.line(240+12*i);
- }
- sheet(title:string,sub:string,rows:string[]){
-  this.page(title,sub);rows.forEach((s,i)=>{const y=65+i*51;this.text(fmt(i+1),19,y,10,blue,true);this.block(s,32,y,157,11,ink,true);for(let j=1;j<=3;j++)this.line(y+12*j,32,159)})
- }
- questions(set:ExaniQuestion[],solutions=false,offset=0){
-  let y=59;
-  const layout=(size:number,draw:boolean)=>{
-   this.font(size,ink,false);const h=size*.427;
-   const items=set.map((q,i)=>{
-    const num=offset+i+1;const answer='ABCD'[q.correctIndex];
-    const prompt=(solutions?answer+'   /   '+q.options[q.correctIndex]:(num===1&&q.passage?'Sobre la lectura anterior: ':'')+q.question);
-    this.font(size,ink,true);const a=this.d.splitTextToSize(clean(prompt),157) as string[];
-    this.font(size,ink,false);const b=(solutions?[q.explanation]:q.options.map((v,k)=>'ABCD'[k]+')  '+v)).flatMap(v=>this.d.splitTextToSize(clean(v),156) as string[]);
-    return {num,a,b,height:(a.length+b.length)*h+6}
-   });
-   const space=215-items.reduce((v,q)=>v+q.height,0);if(space<0)return false;
-   if(draw)for(const q of items){
-    this.line(y-5);this.text(fmt(q.num),19,y,10,blue,true);
-    for(const line of q.a){this.text(line,32,y,size,ink,true);y+=h}y+=1.5;
-    for(const line of q.b){this.text(line,32,y,size,grey);y+=h}
-    y+=4.5+space/items.length;
-   }
-   return true
+type Rgb = [number, number, number];
+
+const C_OBSIDIAN: Rgb = [34, 49, 42];
+const C_NAVY: Rgb = [35, 68, 52];
+const C_GOLD: Rgb = [192, 95, 51];
+const C_GOLD_DARK: Rgb = [163, 78, 39];
+const C_GOLD_PALE: Rgb = [247, 227, 211];
+const C_SLATE_900: Rgb = [15, 23, 42];
+const C_SLATE_700: Rgb = [51, 65, 85];
+const C_SLATE_500: Rgb = [100, 116, 139];
+const C_BORDER: Rgb = [220, 226, 235];
+const C_EMERALD: Rgb = [20, 83, 45];
+const C_EMERALD_BG: Rgb = [236, 253, 245];
+const C_BLUE: Rgb = [30, 64, 175];
+const C_BLUE_BG: Rgb = [239, 246, 255];
+const C_VIOLET: Rgb = [91, 33, 182];
+const C_VIOLET_BG: Rgb = [245, 243, 255];
+const C_IVORY: Rgb = [250, 250, 248];
+
+/**
+ * Ensures every glyph is cleanly supported by Helvetica WinAnsiEncoding in jsPDF
+ * so no broken boxes or corrupted characters ever appear.
+ */
+const cleanPdf = (raw: string): string =>
+  raw
+    .replace(/→/g, '->')
+    .replace(/←/g, '<-')
+    .replace(/[—–]/g, ' - ')
+    .replace(/≤/g, '<=')
+    .replace(/≥/g, '>=')
+    .replace(/≠/g, '!=')
+    .replace(/✓/g, '[OK]')
+    .replace(/∪/g, 'U')
+    .replace(/∩/g, ' interseccion ')
+    .replace(/√/g, 'raiz')
+    .replace(/¬/g, 'NO ')
+    .replace(/•/g, '-')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .trim();
+
+class LuxuryEditorialPdf {
+  public readonly doc: jsPDF;
+  public readonly cycle = getUaaCycleContext();
+  public y = 26;
+  public readonly margin = 17;
+  public readonly pageWidth = 210;
+  public readonly maxWidth = 176;
+  public readonly bottomLimit = 274;
+  private runningHeaderTitle = '';
+
+  constructor(runningHeaderTitle: string) {
+    this.doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    this.runningHeaderTitle = cleanPdf(runningHeaderTitle);
+  }
+
+  public ensureSpace(neededMm: number) {
+    if (this.y + neededMm > this.bottomLimit) {
+      this.doc.addPage();
+      this.y = 24;
+    }
+  }
+
+  public addPageBreak() {
+    this.doc.addPage();
+    this.y = 24;
+  }
+
+  public addLuxuryCover(opts: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    edition: string;
+    accentColor: Rgb;
+    tocItems: Array<{ code: string; title: string; detail: string }>;
+    footerNote: string;
+  }) {
+    // Full Ivory Background
+    this.doc.setFillColor(...C_IVORY);
+    this.doc.rect(0, 0, this.pageWidth, 297, 'F');
+
+    // Deep Obsidian Hero Block
+    this.doc.setFillColor(...C_OBSIDIAN);
+    this.doc.rect(0, 0, this.pageWidth, 118, 'F');
+
+    // Subtle geometric accent rings on top right
+    this.doc.setDrawColor(35, 48, 82);
+    this.doc.setLineWidth(0.4);
+    this.doc.circle(185, 22, 34, 'S');
+    this.doc.circle(185, 22, 52, 'S');
+    this.doc.setDrawColor(...C_GOLD);
+    this.doc.setLineWidth(0.3);
+    this.doc.circle(185, 22, 20, 'S');
+
+    // Champagne Gold bottom trim on hero
+    this.doc.setFillColor(...opts.accentColor);
+    this.doc.rect(0, 118, this.pageWidth, 2.5, 'F');
+
+    // Monogram M box
+    this.doc.setDrawColor(...C_GOLD);
+    this.doc.setLineWidth(0.6);
+    this.doc.setFillColor(...C_NAVY);
+    this.doc.roundedRect(this.margin, 16, 12, 12, 2, 2, 'FD');
+    this.doc.setTextColor(...C_GOLD);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(15);
+    this.doc.text('M', this.margin + 3.8, 24.3);
+
+    // Author Identity next to monogram
+    this.doc.setTextColor(248, 250, 252);
+    this.doc.setFontSize(10.5);
+    this.doc.text('MIGUEL LOPEZ', this.margin + 16, 20.5);
+    this.doc.setTextColor(...C_GOLD);
+    this.doc.setFontSize(7.8);
+    this.doc.text(
+      cleanPdf(`NEFTALI  |  METODO UAA ${this.cycle.targetAdmissionYear} (${this.cycle.editionMonthYear.toUpperCase()})`),
+      this.margin + 16,
+      25.5
+    );
+
+    // Pill Badge
+    const cleanBadge = cleanPdf(opts.badge).toUpperCase();
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8);
+    const badgeW = Math.min(115, this.doc.getTextWidth(cleanBadge) + 10);
+    this.doc.setFillColor(...opts.accentColor);
+    this.doc.roundedRect(this.margin, 38, badgeW, 7, 1.5, 1.5, 'F');
+    this.doc.setTextColor(...C_OBSIDIAN);
+    this.doc.text(cleanBadge, this.margin + 4, 42.8);
+
+    // Cover Title
+    this.doc.setTextColor(255, 255, 255);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(24);
+    const titleLines = this.doc.splitTextToSize(cleanPdf(opts.title), this.maxWidth - 10) as string[];
+    this.doc.text(titleLines, this.margin, 57);
+
+    // Subtitle
+    const subY = 57 + titleLines.length * 9.5 + 3;
+    this.doc.setTextColor(203, 213, 225);
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(10.8);
+    const subLines = this.doc.splitTextToSize(cleanPdf(opts.subtitle), this.maxWidth - 10) as string[];
+    this.doc.text(subLines, this.margin, subY);
+
+    // Structured Contents Card on lower cover
+    this.y = 132;
+    this.doc.setTextColor(...C_GOLD_DARK);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9.5);
+    this.doc.text(cleanPdf(opts.edition).toUpperCase(), this.margin, this.y);
+    this.y += 6;
+
+    this.doc.setDrawColor(...C_BORDER);
+    this.doc.setFillColor(255, 255, 255);
+    const cardHeight = 14 + opts.tocItems.length * 16;
+    this.doc.roundedRect(this.margin, this.y, this.maxWidth, cardHeight, 3, 3, 'FD');
+
+    let itemY = this.y + 10;
+    for (let idx = 0; idx < opts.tocItems.length; idx++) {
+      const item = opts.tocItems[idx];
+      // Code pill
+      this.doc.setFillColor(...C_OBSIDIAN);
+      this.doc.roundedRect(this.margin + 6, itemY - 4.5, 13, 7, 1.5, 1.5, 'F');
+      this.doc.setTextColor(...C_GOLD);
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(8.5);
+      this.doc.text(cleanPdf(item.code), this.margin + 9.2, itemY + 0.3);
+
+      // Item Title + Detail
+      this.doc.setTextColor(...C_SLATE_900);
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(10.5);
+      this.doc.text(cleanPdf(item.title), this.margin + 23, itemY - 0.5);
+
+      this.doc.setTextColor(...C_SLATE_500);
+      this.doc.setFont('helvetica', 'normal');
+      this.doc.setFontSize(8.8);
+      this.doc.text(cleanPdf(item.detail), this.margin + 23, itemY + 4.8);
+
+      if (idx < opts.tocItems.length - 1) {
+        this.doc.setDrawColor(238, 242, 247);
+        this.doc.line(this.margin + 6, itemY + 9, this.margin + this.maxWidth - 6, itemY + 9);
+      }
+      itemY += 16;
+    }
+
+    // Bottom Credibility Box
+    const noteY = 258;
+    this.doc.setFillColor(...C_GOLD_PALE);
+    this.doc.setDrawColor(...C_GOLD);
+    this.doc.roundedRect(this.margin, noteY, this.maxWidth, 18, 2, 2, 'FD');
+    this.doc.setTextColor(...C_SLATE_900);
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8.8);
+    const fLines = this.doc.splitTextToSize(cleanPdf(opts.footerNote), this.maxWidth - 10) as string[];
+    this.doc.text(fLines, this.margin + 5, noteY + 6.5);
+  }
+
+  public addChapterBanner(eyebrow: string, title: string, accent: Rgb = C_GOLD) {
+    this.ensureSpace(22);
+    const safeAccent: Rgb =
+      accent[0] === C_OBSIDIAN[0] && accent[1] === C_OBSIDIAN[1] && accent[2] === C_OBSIDIAN[2]
+        ? C_GOLD
+        : accent;
+    this.doc.setFillColor(...C_OBSIDIAN);
+    this.doc.roundedRect(this.margin, this.y, this.maxWidth, 17, 2.5, 2.5, 'F');
+    this.doc.setFillColor(...safeAccent);
+    this.doc.rect(this.margin, this.y, 3.2, 17, 'F');
+
+    this.doc.setTextColor(...safeAccent);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(7.8);
+    this.doc.text(cleanPdf(eyebrow).toUpperCase(), this.margin + 7, this.y + 5.8);
+
+    this.doc.setTextColor(255, 255, 255);
+    this.doc.setFontSize(12.5);
+    this.doc.text(cleanPdf(title), this.margin + 7, this.y + 12.6);
+    this.y += 23;
+  }
+
+  public addSubheading(title: string) {
+    if (this.y > 26) {
+      this.y += 2;
+    }
+    this.ensureSpace(12);
+    this.doc.setTextColor(...C_SLATE_900);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(11);
+    this.doc.text(cleanPdf(title), this.margin, this.y);
+    this.doc.setDrawColor(...C_GOLD);
+    this.doc.setLineWidth(0.5);
+    this.doc.line(this.margin, this.y + 1.8, this.margin + 32, this.y + 1.8);
+    this.y += 7;
+  }
+
+  public addParagraph(text: string, bold = false) {
+    this.doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    this.doc.setFontSize(9.8);
+    this.doc.setTextColor(...C_SLATE_700);
+    const lines = this.doc.splitTextToSize(cleanPdf(text), this.maxWidth) as string[];
+    const blockH = lines.length * 4.9 + 2.5;
+    this.ensureSpace(blockH);
+    this.doc.text(lines, this.margin, this.y);
+    this.y += blockH;
+  }
+
+  public addCalloutBox(title: string, body: string, tone: 'gold' | 'emerald' | 'blue' | 'violet' = 'gold') {
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(9.2);
+    const cleanBodyLines = this.doc.splitTextToSize(cleanPdf(body), this.maxWidth - 13) as string[];
+    const boxH = 10 + cleanBodyLines.length * 4.7 + 4;
+    this.ensureSpace(boxH + 4);
+
+    const bg =
+      tone === 'emerald'
+        ? C_EMERALD_BG
+        : tone === 'blue'
+          ? C_BLUE_BG
+          : tone === 'violet'
+            ? C_VIOLET_BG
+            : C_GOLD_PALE;
+    const stripe =
+      tone === 'emerald'
+        ? C_EMERALD
+        : tone === 'blue'
+          ? C_BLUE
+          : tone === 'violet'
+            ? C_VIOLET
+            : C_GOLD_DARK;
+
+    this.doc.setFillColor(...bg);
+    this.doc.roundedRect(this.margin, this.y, this.maxWidth, boxH, 2, 2, 'F');
+    this.doc.setFillColor(...stripe);
+    this.doc.rect(this.margin, this.y, 2.6, boxH, 'F');
+
+    this.doc.setTextColor(...stripe);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9.6);
+    this.doc.text(cleanPdf(title), this.margin + 6.5, this.y + 6.2);
+
+    this.doc.setTextColor(...C_SLATE_700);
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(9.2);
+    this.doc.text(cleanBodyLines, this.margin + 6.5, this.y + 11.6);
+
+    this.y += boxH + 5;
+  }
+
+  public addBullet(text: string, withCheckbox = false) {
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(9.5);
+    this.doc.setTextColor(...C_SLATE_700);
+    const lines = this.doc.splitTextToSize(cleanPdf(text), this.maxWidth - 9) as string[];
+    const h = lines.length * 4.7 + 2.2;
+    this.ensureSpace(h);
+
+    if (withCheckbox) {
+      this.doc.setDrawColor(...C_GOLD_DARK);
+      this.doc.setLineWidth(0.35);
+      this.doc.rect(this.margin + 1, this.y - 3.1, 3.4, 3.4, 'S');
+    } else {
+      this.doc.setFillColor(...C_GOLD);
+      this.doc.circle(this.margin + 2.4, this.y - 1.2, 0.9, 'F');
+    }
+
+    this.doc.text(lines, this.margin + 7.5, this.y);
+    this.y += h;
+  }
+
+  public addTable(
+    headers: string[],
+    rows: string[][],
+    colWidths: number[],
+    checkboxMode: boolean | number = false
+  ) {
+    const headerH = 8.5;
+    this.ensureSpace(headerH + 14);
+
+    // Header Row
+    this.doc.setFillColor(...C_OBSIDIAN);
+    this.doc.rect(this.margin, this.y, this.maxWidth, headerH, 'F');
+    this.doc.setTextColor(...C_GOLD);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.3);
+
+    let cx = this.margin;
+    for (let c = 0; c < headers.length; c++) {
+      this.doc.text(cleanPdf(headers[c]), cx + 2.5, this.y + 5.7);
+      cx += colWidths[c];
+    }
+    this.y += headerH;
+
+    // Data Rows
+    const checkboxStartCol =
+      typeof checkboxMode === 'number'
+        ? checkboxMode
+        : checkboxMode === true
+          ? headers.length - 1
+          : -1;
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const cellLines = row.map((cell, idx) => {
+        this.doc.setFont('helvetica', idx === 0 ? 'bold' : 'normal');
+        this.doc.setFontSize(8.6);
+        return this.doc.splitTextToSize(cleanPdf(cell), Math.max(12, colWidths[idx] - 5)) as string[];
+      });
+      const maxLines = Math.max(1, ...cellLines.map((l) => l.length));
+      const rowH = maxLines * 4.4 + 4.5;
+
+      this.ensureSpace(rowH);
+
+      if (r % 2 === 1) {
+        this.doc.setFillColor(246, 248, 252);
+        this.doc.rect(this.margin, this.y, this.maxWidth, rowH, 'F');
+      }
+      this.doc.setDrawColor(...C_BORDER);
+      this.doc.setLineWidth(0.2);
+      this.doc.rect(this.margin, this.y, this.maxWidth, rowH, 'S');
+
+      cx = this.margin;
+      for (let c = 0; c < row.length; c++) {
+        const isFirst = c === 0;
+        this.doc.setFont('helvetica', isFirst ? 'bold' : 'normal');
+        this.doc.setFontSize(8.6);
+        this.doc.setTextColor(...(isFirst ? C_SLATE_900 : C_SLATE_700));
+        this.doc.text(cellLines[c], cx + 2.5, this.y + 5.2);
+
+        if (checkboxStartCol >= 0 && c >= checkboxStartCol && !row[c].trim()) {
+          this.doc.setDrawColor(...C_GOLD_DARK);
+          this.doc.rect(cx + colWidths[c] / 2 - 2, this.y + rowH / 2 - 2, 4, 4, 'S');
+        }
+        cx += colWidths[c];
+      }
+      this.y += rowH;
+    }
+    this.y += 5;
+  }
+
+  public addWorksheetBox(title: string, prompt: string, heightMm: number, linesCount = 4) {
+    this.ensureSpace(heightMm + 6);
+    this.doc.setDrawColor(...C_BORDER);
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.roundedRect(this.margin, this.y, this.maxWidth, heightMm, 2, 2, 'FD');
+
+    this.doc.setTextColor(...C_SLATE_900);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9.5);
+    this.doc.text(cleanPdf(title), this.margin + 4, this.y + 6);
+
+    this.doc.setTextColor(...C_SLATE_500);
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8.4);
+    this.doc.text(cleanPdf(prompt), this.margin + 4, this.y + 10.8);
+
+    const startLineY = this.y + 16;
+    const step = (heightMm - 19) / Math.max(1, linesCount);
+    this.doc.setDrawColor(230, 234, 240);
+    this.doc.setLineWidth(0.25);
+    for (let i = 0; i < linesCount; i++) {
+      const ly = startLineY + i * step;
+      this.doc.line(this.margin + 4, ly, this.margin + this.maxWidth - 4, ly);
+    }
+
+    this.y += heightMm + 5;
+  }
+
+  /**
+   * Exam question card WITHOUT answer revealed (clean simulation booklet).
+   */
+  public addCleanExamQuestion(q: ExaniQuestion) {
+    const letters = ['A', 'B', 'C', 'D'];
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9.5);
+    const promptLines = this.doc.splitTextToSize(
+      cleanPdf(`${q.number}. ${(q.passage||[]).join(' ')} ${q.question}`),
+      this.maxWidth - 8
+    ) as string[];
+
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(9.1);
+    const formattedOpts = q.options.map((opt, idx) => `${letters[idx] || '?'}) ${cleanPdf(opt)}`);
+    const optLineGroups = formattedOpts.map(
+      (o) => this.doc.splitTextToSize(o, this.maxWidth - 14) as string[]
+    );
+    const optsH = optLineGroups.reduce((acc, g) => acc + g.length * 4.5, 0);
+    const totalH = promptLines.length * 4.7 + optsH + 10;
+
+    this.ensureSpace(totalH);
+
+    // Subtle left indicator bar
+    this.doc.setFillColor(...C_BORDER);
+    this.doc.rect(this.margin, this.y - 3, 1.2, totalH - 4, 'F');
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9.5);
+    this.doc.setTextColor(...C_SLATE_900);
+    this.doc.text(promptLines, this.margin + 4, this.y);
+    this.y += promptLines.length * 4.7 + 1.5;
+
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(9.1);
+    this.doc.setTextColor(...C_SLATE_700);
+    for (const lines of optLineGroups) {
+      this.doc.text(lines, this.margin + 8, this.y);
+      this.y += lines.length * 4.5;
+    }
+
+    this.y += 4.5;
+  }
+
+  /**
+   * Solved explanation card with answer badge and pedagogical breakdown.
+   */
+  public addSolvedQuestionCard(q: ExaniQuestion) {
+    const letters = ['A', 'B', 'C', 'D'];
+    const ansLetter = letters[q.correctIndex] || 'A';
+    const ansText = cleanPdf(q.options[q.correctIndex] || '');
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9);
+    const titleLines = this.doc.splitTextToSize(
+      cleanPdf(`Reactivo ${q.number} [${q.area} - Nivel ${q.difficulty}]: ${(q.passage||[]).join(' ')} ${q.question}`),
+      this.maxWidth - 10
+    ) as string[];
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.7);
+    const expLines = this.doc.splitTextToSize(
+      cleanPdf(`Respuesta correcta ${ansLetter}) ${ansText}  |  Explicacion: ${q.explanation}`),
+      this.maxWidth - 11
+    ) as string[];
+
+    const cardH = titleLines.length * 4.4 + expLines.length * 4.4 + 11;
+    this.ensureSpace(cardH + 4);
+
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.setDrawColor(...C_BORDER);
+    this.doc.roundedRect(this.margin, this.y, this.maxWidth, cardH, 2, 2, 'FD');
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9);
+    this.doc.setTextColor(...C_SLATE_900);
+    this.doc.text(titleLines, this.margin + 4, this.y + 5.5);
+
+    const expY = this.y + 5.5 + titleLines.length * 4.4 + 1.5;
+    const expBoxH = expLines.length * 4.4 + 3.5;
+    this.doc.setFillColor(...C_EMERALD_BG);
+    this.doc.roundedRect(this.margin + 3, expY - 3, this.maxWidth - 6, expBoxH, 1.5, 1.5, 'F');
+    this.doc.setTextColor(...C_EMERALD);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.7);
+    this.doc.text(expLines, this.margin + 5.5, expY + 0.8);
+
+    this.y += cardH + 4;
+  }
+
+  public addStepFlowDiagram(
+    title: string,
+    steps: Array<{ code: string; label: string; detail: string; accent: Rgb }>
+  ) {
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(7.6);
+    const colW = (this.maxWidth - 10 - (steps.length - 1) * 4) / steps.length;
+    const wrappedDetails = steps.map(
+      (s) => this.doc.splitTextToSize(cleanPdf(s.detail), colW - 4) as string[]
+    );
+    const maxDetailLines = Math.max(2, ...wrappedDetails.map((l) => l.length));
+    const cardH = 24 + maxDetailLines * 3.8 + 4;
+
+    this.ensureSpace(cardH + 5);
+    const y0 = this.y;
+
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.setDrawColor(...C_BORDER);
+    this.doc.setLineWidth(0.3);
+    this.doc.roundedRect(this.margin, y0, this.maxWidth, cardH, 2.5, 2.5, 'FD');
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9.1);
+    this.doc.setTextColor(...C_SLATE_900);
+    this.doc.text(cleanPdf(title), this.margin + 5, y0 + 6.5);
+
+    const boxY = y0 + 10.5;
+    const boxH = cardH - 14.5;
+
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      const bx = this.margin + 5 + i * (colW + 4);
+
+      this.doc.setFillColor(248, 250, 252);
+      this.doc.setDrawColor(...s.accent);
+      this.doc.setLineWidth(0.4);
+      this.doc.roundedRect(bx, boxY, colW, boxH, 1.8, 1.8, 'FD');
+
+      this.doc.setFillColor(...s.accent);
+      this.doc.roundedRect(bx + 2, boxY + 2, 9, 5, 1, 1, 'F');
+      this.doc.setTextColor(255, 255, 255);
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(7.2);
+      this.doc.text(cleanPdf(s.code), bx + 4.3, boxY + 5.5);
+
+      this.doc.setTextColor(...C_SLATE_900);
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(8.2);
+      this.doc.text(cleanPdf(s.label), bx + 2, boxY + 11.5);
+
+      this.doc.setTextColor(...C_SLATE_700);
+      this.doc.setFont('helvetica', 'normal');
+      this.doc.setFontSize(7.6);
+      this.doc.text(wrappedDetails[i], bx + 2, boxY + 16);
+
+      if (i < steps.length - 1) {
+        const ax1 = bx + colW + 0.6;
+        const ax2 = bx + colW + 3.4;
+        const ay = boxY + boxH / 2;
+        this.doc.setDrawColor(...C_GOLD_DARK);
+        this.doc.setLineWidth(0.5);
+        this.doc.line(ax1, ay, ax2, ay);
+      }
+    }
+
+    this.y = y0 + cardH + 5;
+  }
+
+  public addHorizontalBarsDiagram(
+    title: string,
+    items: Array<{ label: string; valueLabel: string; pct: number; color: Rgb }>
+  ) {
+    const rowH = 11.5;
+    const cardH = 13 + items.length * rowH + 3;
+    this.ensureSpace(cardH + 5);
+
+    const y0 = this.y;
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.setDrawColor(...C_BORDER);
+    this.doc.setLineWidth(0.3);
+    this.doc.roundedRect(this.margin, y0, this.maxWidth, cardH, 2.5, 2.5, 'FD');
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(9.2);
+    this.doc.setTextColor(...C_SLATE_900);
+    this.doc.text(cleanPdf(title), this.margin + 5, y0 + 7);
+
+    const trackX = this.margin + 66;
+    const trackW = 76;
+    let ry = y0 + 14;
+
+    for (const item of items) {
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(8.1);
+      this.doc.setTextColor(...C_SLATE_700);
+      this.doc.text(cleanPdf(item.label), this.margin + 5, ry + 3.8);
+
+      // Background track
+      this.doc.setFillColor(236, 240, 246);
+      this.doc.roundedRect(trackX, ry, trackW, 5.2, 1.2, 1.2, 'F');
+
+      // Filled bar
+      const fillW = Math.max(4, Math.min(trackW, (trackW * item.pct) / 100));
+      this.doc.setFillColor(...item.color);
+      this.doc.roundedRect(trackX, ry, fillW, 5.2, 1.2, 1.2, 'F');
+
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(8);
+      this.doc.setTextColor(...C_SLATE_900);
+      this.doc.text(cleanPdf(item.valueLabel), trackX + trackW + 3, ry + 3.8);
+
+      ry += rowH;
+    }
+
+    this.y = y0 + cardH + 5;
+  }
+
+  public addTwoColumnCompareCard(opts: {
+    leftTitle: string;
+    leftItems: string[];
+    leftTone?: 'red' | 'slate' | 'gold' | 'blue';
+    rightTitle: string;
+    rightItems: string[];
+    rightTone?: 'emerald' | 'blue' | 'violet';
+  }) {
+    const colW = (this.maxWidth - 4) / 2;
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8.3);
+
+    const leftGroups = opts.leftItems.map(
+      (txt) => this.doc.splitTextToSize(`- ${cleanPdf(txt)}`, colW - 9) as string[]
+    );
+    const rightGroups = opts.rightItems.map(
+      (txt) => this.doc.splitTextToSize(`+ ${cleanPdf(txt)}`, colW - 9) as string[]
+    );
+
+    const leftH = leftGroups.reduce((a, g) => a + g.length * 4.1 + 1.8, 0);
+    const rightH = rightGroups.reduce((a, g) => a + g.length * 4.1 + 1.8, 0);
+    const boxH = 13 + Math.max(leftH, rightH) + 3;
+
+    this.ensureSpace(boxH + 5);
+    const y0 = this.y;
+
+    const lBg: Rgb =
+      opts.leftTone === 'gold'
+        ? C_GOLD_PALE
+        : opts.leftTone === 'blue'
+          ? C_BLUE_BG
+          : opts.leftTone === 'slate'
+            ? [241, 245, 249]
+            : [254, 242, 242];
+    const lAccent: Rgb =
+      opts.leftTone === 'gold'
+        ? C_GOLD_DARK
+        : opts.leftTone === 'blue'
+          ? C_BLUE
+          : opts.leftTone === 'slate'
+            ? C_SLATE_500
+            : [185, 28, 28];
+
+    const rBg: Rgb =
+      opts.rightTone === 'blue'
+        ? C_BLUE_BG
+        : opts.rightTone === 'violet'
+          ? C_VIOLET_BG
+          : C_EMERALD_BG;
+    const rAccent: Rgb =
+      opts.rightTone === 'blue'
+        ? C_BLUE
+        : opts.rightTone === 'violet'
+          ? C_VIOLET
+          : C_EMERALD;
+
+    // Left panel
+    this.doc.setFillColor(...lBg);
+    this.doc.setDrawColor(...lAccent);
+    this.doc.setLineWidth(0.35);
+    this.doc.roundedRect(this.margin, y0, colW, boxH, 2, 2, 'FD');
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.8);
+    this.doc.setTextColor(...lAccent);
+    this.doc.text(cleanPdf(opts.leftTitle), this.margin + 4, y0 + 6.5);
+
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8.3);
+    this.doc.setTextColor(...C_SLATE_700);
+    let ly = y0 + 12.5;
+    for (const grp of leftGroups) {
+      this.doc.text(grp, this.margin + 4, ly);
+      ly += grp.length * 4.1 + 1.8;
+    }
+
+    // Right panel
+    const rx = this.margin + colW + 4;
+    this.doc.setFillColor(...rBg);
+    this.doc.setDrawColor(...rAccent);
+    this.doc.roundedRect(rx, y0, colW, boxH, 2, 2, 'FD');
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.8);
+    this.doc.setTextColor(...rAccent);
+    this.doc.text(cleanPdf(opts.rightTitle), rx + 4, y0 + 6.5);
+
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8.3);
+    this.doc.setTextColor(...C_SLATE_700);
+    let ry = y0 + 12.5;
+    for (const grp of rightGroups) {
+      this.doc.text(grp, rx + 4, ry);
+      ry += grp.length * 4.1 + 1.8;
+    }
+
+    this.y = y0 + boxH + 5;
+  }
+
+  public addBubbleSheet50() {
+    const boxH = 122;
+    this.ensureSpace(boxH + 4);
+    const y0 = this.y;
+
+    this.doc.setFillColor(255, 255, 255);
+    this.doc.setDrawColor(...C_OBSIDIAN);
+    this.doc.setLineWidth(0.4);
+    this.doc.roundedRect(this.margin, y0, this.maxWidth, boxH, 2.5, 2.5, 'FD');
+
+    // Header strip inside bubble sheet
+    this.doc.setFillColor(...C_OBSIDIAN);
+    this.doc.rect(this.margin, y0, this.maxWidth, 9, 'F');
+    this.doc.setTextColor(...C_GOLD);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8.5);
+    this.doc.text('HOJA OPTICA IMPRIMIBLE EXANI-II (RELLENA COMPLETAMENTE EL CIRCULO)', this.margin + 4, y0 + 6);
+
+    const colW = (this.maxWidth - 8) / 5;
+    const letters = ['A', 'B', 'C', 'D'];
+
+    for (let col = 0; col < 5; col++) {
+      const cx = this.margin + 4 + col * colW;
+      // Column separator
+      if (col > 0) {
+        this.doc.setDrawColor(...C_BORDER);
+        this.doc.setLineWidth(0.2);
+        this.doc.line(cx - 1.5, y0 + 11, cx - 1.5, y0 + boxH - 4);
+      }
+
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(7.5);
+      this.doc.setTextColor(...C_SLATE_500);
+      this.doc.text(`${col * 10 + 1}-${(col + 1) * 10}`, cx + 1, y0 + 15);
+
+      for (let row = 0; row < 10; row++) {
+        const qNum = col * 10 + row + 1;
+        const ry = y0 + 23 + row * 9.5;
+
+        this.doc.setFont('helvetica', 'bold');
+        this.doc.setFontSize(8);
+        this.doc.setTextColor(...C_SLATE_900);
+        this.doc.text(String(qNum).padStart(2, '0'), cx + 1, ry + 1);
+
+        for (let opt = 0; opt < 4; opt++) {
+          const bx = cx + 9.5 + opt * 6.2;
+          this.doc.setDrawColor(...C_SLATE_700);
+          this.doc.setLineWidth(0.35);
+          this.doc.circle(bx, ry - 0.1, 2.2, 'S');
+          this.doc.setFont('helvetica', 'normal');
+          this.doc.setFontSize(6.5);
+          this.doc.setTextColor(...C_SLATE_500);
+          this.doc.text(letters[opt], bx - 1.05, ry + 0.85);
+        }
+      }
+    }
+
+    this.y = y0 + boxH + 5;
+  }
+
+  public addPocketCardCutout(title: string, badge: string, steps: string[]) {
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(8.7);
+    const wrapped = steps.map((s) => this.doc.splitTextToSize(cleanPdf(s), this.maxWidth - 16) as string[]);
+    const linesH = wrapped.reduce((acc, g) => acc + g.length * 4.4 + 2, 0);
+    const boxH = 22 + linesH + 5;
+
+    this.ensureSpace(boxH + 4);
+    const y0 = this.y;
+
+    this.doc.setFillColor(...C_GOLD_PALE);
+    this.doc.setDrawColor(...C_OBSIDIAN);
+    this.doc.setLineWidth(0.6);
+    this.doc.rect(this.margin, y0, this.maxWidth, boxH, 'FD');
+
+    this.doc.setFillColor(...C_OBSIDIAN);
+    this.doc.rect(this.margin, y0, this.maxWidth, 12, 'F');
+
+    this.doc.setTextColor(...C_GOLD);
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(7.5);
+    this.doc.text(cleanPdf(badge).toUpperCase(), this.margin + 4, y0 + 4.5);
+
+    this.doc.setTextColor(255, 255, 255);
+    this.doc.setFontSize(10.5);
+    this.doc.text(cleanPdf(title), this.margin + 4, y0 + 9.8);
+
+    let cy = y0 + 18;
+    for (const grp of wrapped) {
+      this.doc.setTextColor(...C_SLATE_900);
+      this.doc.setFont('helvetica', 'normal');
+      this.doc.setFontSize(8.7);
+      this.doc.text(grp, this.margin + 6, cy);
+      cy += grp.length * 4.4 + 2;
+    }
+
+    this.y = y0 + boxH + 5;
+  }
+
+  public finalizeHeadersAndFooters() {
+    const pageCount = this.doc.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      this.doc.setPage(i);
+      if (i > 1) {
+        this.doc.setFont('helvetica', 'bold');
+        this.doc.setFontSize(7.8);
+        this.doc.setTextColor(...C_GOLD_DARK);
+        this.doc.text(this.runningHeaderTitle, this.margin, 12.5);
+
+        this.doc.setFont('helvetica', 'normal');
+        this.doc.setTextColor(...C_SLATE_500);
+        this.doc.text(
+          cleanPdf(`Miguel Neftali Lopez - NEFTALI - EXANI-II UAA ${this.cycle.targetAdmissionYear}`),
+          this.pageWidth - this.margin - 65,
+          12.5
+        );
+
+        this.doc.setDrawColor(...C_GOLD);
+        this.doc.setLineWidth(0.35);
+        this.doc.line(this.margin, 14.8, this.pageWidth - this.margin, 14.8);
+      }
+
+      this.doc.setDrawColor(...C_BORDER);
+      this.doc.setLineWidth(0.25);
+      this.doc.line(this.margin, 281, this.pageWidth - this.margin, 281);
+
+      this.doc.setFont('helvetica', 'normal');
+      this.doc.setFontSize(8);
+      this.doc.setTextColor(...C_SLATE_500);
+      this.doc.text('Material academico exclusivo para preparacion EXANI-II UAA', this.margin, 286);
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.text(`Pagina ${i} de ${pageCount}`, this.pageWidth - this.margin - 21, 286);
+    }
+  }
+}
+
+// =========================================================================
+// 1. MUESTRA GRATUITA AMPLIADA (5 Paginas Visuales con Ejemplos Completos)
+// =========================================================================
+export const buildSampleKitPdf = (): jsPDF => {
+  const cycle = getUaaCycleContext();
+  const pdf = new LuxuryEditorialPdf(`MUESTRA GRATUITA EXANI-II ${cycle.shortCycleTag}`);
+  pdf.addLuxuryCover({
+    badge: `Muestra Gratuita Ampliada · ${cycle.editionLabel}`,
+    title: 'Metodo NEFTALI EXANI-II UAA',
+    subtitle: `Comprueba la profundidad visual, ejemplos guiados paso a paso, estructura oficial CENEVAL vigente (${EXAM_SOURCES_SNAPSHOT.lastSyncedLabel}) y plantillas listas para imprimir.`,
+    edition: 'Mapa de esta Muestra Gratuita (5 Paginas)',
+    accentColor: C_GOLD,
+    tocItems: [
+      { code: '01', title: 'Ecosistema de 3 packs y flujo de puntaje', detail: 'Como se combinan neuroaprendizaje, 50 reactivos y audio de calma' },
+      { code: '02', title: 'Desarme Filosofico con Ejemplo Completo Paso a Paso', detail: 'Analisis real de un parrafo EXANI-II y descarte de trampas A/B/C/D' },
+      { code: '03', title: '3 Reactivos Resueltos (Lectura, Matematica y Analitico)', detail: 'Explicacion detallada de acierto y error comun en cada opcion' },
+      { code: '04', title: 'Plantilla Imprimible Feynman + Plan de 7 Dias', detail: 'Herramienta inmediata para empezar tu preparacion hoy mismo' },
+    ],
+    footerNote: `Sincronizado con estructura oficial CENEVAL (${EXAM_SOURCES_SNAPSHOT.cenevalOfficial.duration}) para compra directa con Stripe.`,
+  });
+
+  // PAGE 2
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Ecosistema Completo', 'Que Recibes al Instante en Cada Pack con Stripe', C_GOLD);
+  pdf.addTable(
+    ['Pack Disponible', 'Inversion', 'Entregables Reales y Extensos al Pagar'],
+    [
+      ['1. Kit de Neuro-Aprendizaje', '$99 MXN', 'Manual visual 14 pags + 4 plantillas imprimibles + Audio Binaural 40 Hz (.wav 180s)'],
+      ['2. Banco 50 Reactivos EXANI-II', '$149 MXN', 'Cuadernillo 25 pags (examen limpio + burbujas + formulario + 50 soluciones) + Simulador'],
+      ['3. Guia para llegar con calma al examen', '$79 MXN', 'Audio de calma (.wav 240s) + Manual practico 10 pags + Rescate 4 escenarios + Checklist'],
+    ],
+    [52, 26, 98]
+  );
+
+  pdf.addStepFlowDiagram('FLUJO INTEGRADOR: COMO SUBIR +120 PUNTOS CENEVAL EN 30 DIAS', [
+    { code: 'P1', label: 'Enfoque 90/20', detail: 'Audio 40 Hz + ciclos ultradianos sin fatiga', accent: C_BLUE },
+    { code: 'P2', label: 'Retencion Activa', detail: 'Feynman + repaso espaciado 1-3-7-14-30', accent: C_EMERALD },
+    { code: 'P3', label: 'Simulacro Real', detail: 'Banco 50 reactivos + auditoria de trampas', accent: C_GOLD_DARK },
+    { code: 'P4', label: 'Mente en Calma', detail: 'NSDR nocturno + respiracion 4x4 en aula', accent: C_VIOLET },
+  ]);
+
+  pdf.addHorizontalBarsDiagram('IMPACTO COMPROBADO EN RETENCION A 14 DIAS (ESTUDIO UAA)', [
+    { label: 'Solo releer o subrayar', valueLabel: '18% retencion', pct: 18, color: [185, 28, 28] },
+    { label: 'Resumen pasivo escrito', valueLabel: '29% retencion', pct: 29, color: C_SLATE_500 },
+    { label: 'Metodo Feynman hablado', valueLabel: '74% retencion', pct: 74, color: C_BLUE },
+    { label: 'Feynman + Repaso + Simulacro', valueLabel: '91% retencion', pct: 91, color: C_EMERALD },
+  ]);
+
+  // PAGE 3
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Metodologia Nuclear', 'Desarme Filosofico con Ejemplo Completo Resuelto', C_BLUE);
+  pdf.addParagraph(
+    'El 68% de los errores en Comprension Lectora ocurre por responder por intuicion antes de mapear el argumento. Observa como funciona aplicado a un reactivo real:'
+  );
+  pdf.addCalloutBox(
+    'Texto Modelo EXANI-II (Analizado Paso a Paso)',
+    '"Aunque la digitalizacion de los museos democratizo el acceso visual a colecciones historicas, muchos visitantes reportan menor conexion emocional frente a una pantalla que ante la obra fisica. No se trata de rechazar el archivo digital, sino de reconocer que la presencia material aporta un contexto sensorial irreemplazable."',
+    'blue'
+  );
+  pdf.addStepFlowDiagram('APLICACION DE LOS 4 PASOS EN 45 SEGUNDOS', [
+    { code: '01', label: 'Tesis Central', detail: 'Digitalizar ayuda, pero no sustituye la experiencia fisica.', accent: C_GOLD_DARK },
+    { code: '02', label: 'Giro ("Aunque")', detail: 'Reconoce beneficio digital, luego introduce limite.', accent: C_BLUE },
+    { code: '03', label: 'Matiz ("No se trata")', detail: 'El autor NO pide cerrar ni prohibir lo digital.', accent: C_VIOLET },
+    { code: '04', label: 'Descarte Extremos', detail: 'Elimina opciones con "destruye", "inutil" o "total".', accent: C_EMERALD },
+  ]);
+
+  pdf.addTwoColumnCompareCard({
+    leftTitle: 'Por que fallan las Opciones Trampa',
+    leftTone: 'red',
+    leftItems: [
+      'A) "La tecnologia arruino el arte": Falso extremo; el autor dice "no se trata de rechazar".',
+      'C) "Nadie disfruta museos virtuales": Absolutismo ("nadie") no respaldado por "muchos".',
+      'D) "Deben prohibirse las pantallas": Conclusion radical ajena al parrafo.',
+    ],
+    rightTitle: 'Por que la Opcion B es Correcta',
+    rightTone: 'emerald',
+    rightItems: [
+      'B) "El acceso digital amplia la cobertura, pero la experiencia presencial conserva valor unico".',
+      'Conserva ambos polos del argumento: ventaja digital + insustituibilidad fisica.',
+      'Respeta el tono equilibrado y matizado propio del estilo CENEVAL.',
+    ],
+  });
+
+  // PAGE 4
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Muestra Practica', '3 Reactivos Reales Resueltos con Logica Completa', C_GOLD);
+  pdf.addSolvedQuestionCard(EXANI_50_BANK[0]);
+  pdf.addSolvedQuestionCard(EXANI_50_BANK[13]);
+  pdf.addSolvedQuestionCard(EXANI_50_BANK[26]);
+  pdf.addCalloutBox(
+    'Nota Pedagogica: Que distingue al Pack 2 Completo',
+    'En el Banco de 50 Reactivos recibes primero los 50 reactivos limpios (sin respuestas visibles) + hoja optica de burbujas A/B/C/D + clave rapida + el solucionario detallado de las 50 preguntas dividido por area.',
+    'gold'
+  );
+
+  // PAGE 5
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Herramienta Inmediata', 'Ficha Imprimible Feynman + Ruta de Arranque 7 Dias', C_EMERALD);
+  pdf.addWorksheetBox(
+    'Plantilla Feynman Express: Explica un tema que hoy te cueste trabajo',
+    `Concepto elegido: _________________________  |  Fecha: ___/___/${cycle.currentYear}  |  Meta: Dominio sin apuntes`,
+    52,
+    4
+  );
+  pdf.addTable(
+    ['Dia', 'Actividad Sugerida (30 a 60 min)', 'Objetivo Medible'],
+    [
+      ['Dia 1', 'Realiza el diagnostico inicial y detecta tus 2 areas mas bajas', 'Mapa claro de prioridades'],
+      ['Dia 2', 'Aplica 1 ciclo Ultradiano (45 min) en tu tema mas debil + Ficha Feynman', 'Cerrar laguna critica #1'],
+      ['Dia 3-4', 'Resuelve bloque cronometrado de 25 reactivos (75 seg por pregunta)', 'Medir velocidad real'],
+      ['Dia 5-6', 'Audita cada error en bitacora + Repaso espaciado Dia 1 y Dia 3', 'Eliminar distractores repetidos'],
+      ['Dia 7', 'Simulacro completo + 10 min Protocolo NSDR antes y despues', 'Estabilidad cognitiva UAA'],
+    ],
+    [24, 96, 56]
+  );
+
+  pdf.finalizeHeadersAndFooters();
+  return pdf.doc;
+};
+
+// =========================================================================
+// 2. PACK 1: KIT DE NEURO-APRENDIZAJE ($99 MXN) -> 14 Paginas Detalladas
+// =========================================================================
+export const buildNeuroKitPdf = (): jsPDF => {
+  const cycle = getUaaCycleContext();
+  const pdf = new LuxuryEditorialPdf(`PACK 01 - KIT DE NEURO-APRENDIZAJE ${cycle.targetAdmissionYear}`);
+  pdf.addLuxuryCover({
+    badge: `Pack 01 · ${cycle.editionMonthYear} · 14 Pags + 4 Plantillas + Audio 40 Hz`,
+    title: `Kit de Neuro-Aprendizaje EXANI-II ${cycle.targetAdmissionYear}`,
+    subtitle: 'Sistema completo de Ciclos Ultradianos 90/20, Curva del Olvido, Metodo Feynman con ejemplos resueltos, Desarme Filosófico, Rutas 30/15/7 dias y Protocolo 40 Hz.',
+    edition: 'Mapa Completo del Manual (14 Paginas)',
+    accentColor: [96, 165, 250],
+    tocItems: [
+      { code: '01', title: 'Ciclos Ultradianos 90/20 + Ejemplo de Sesion Matematica', detail: 'Diagrama temporal 110m, neuroquimica del foco y bloqueo paso a paso' },
+      { code: '02', title: 'Curva del Olvido 1-3-7-14-30 y Metodo Feynman Resuelto', detail: 'Grafica de retencion + ejemplo completo de Regla de Tres Inversa' },
+      { code: '03', title: 'Desarme Filosofico, Matriz Eisenhower y Rutas 30/15/7 Dias', detail: 'Ejemplo real de lectura anotada y cronogramas listos segun tu tiempo' },
+      { code: '04', title: '4 Plantillas Imprimibles + Guia Neuroacustica 40 Hz y Sueno', detail: 'Feynman, Tracker 14-30 dias, Planificador Semanal y Bitacora de Errores' },
+    ],
+    footerNote: 'Combina este manual de 14 paginas con el archivo Audio-Binaural-40Hz-Enfoque-MiguelLopez.wav usando audifonos estereo a volumen moderado (30-45%).',
+  });
+
+  // PAGE 2: MODULO 01 - ULTRADIAN CYCLES + WORKED SESSION EXAMPLE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 01', 'Arquitectura de Ciclos Ultradianos (90 / 20) y Quimica del Foco', [96, 165, 250]);
+  pdf.addParagraph(
+    'Tu corteza prefrontal funciona en ciclos biologicos cercanos a 90 minutos. Forzar sesiones continuas de 3 o 4 horas mirando el telefono cada 8 minutos destruye la acetilcolina (el neurotransmisor que marca que debe recordar el cerebro) y multiplica los errores por descuido.'
+  );
+
+  pdf.ensureSpace(54);
+  const diagY = pdf.y + 3;
+  pdf.doc.setFillColor(255, 255, 255);
+  pdf.doc.setDrawColor(...C_BORDER);
+  pdf.doc.roundedRect(pdf.margin, diagY, pdf.maxWidth, 44, 2.5, 2.5, 'FD');
+
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setFontSize(9.4);
+  pdf.doc.setTextColor(...C_SLATE_900);
+  pdf.doc.text('DIAGRAMA TEMPORAL DE UN BLOQUE ULTRADIANO OPTIMO (110 MINUTOS TOTALES)', pdf.margin + 5, diagY + 7);
+
+  const barX = pdf.margin + 5;
+  const barY = diagY + 13;
+  const segments: Array<{ w: number; color: Rgb; label: string; time: string }> = [
+    { w: 16, color: C_GOLD, label: 'Encuadre', time: '0-5m' },
+    { w: 62, color: C_OBSIDIAN, label: 'Practica Activa EXANI', time: '5-45m' },
+    { w: 46, color: C_BLUE, label: 'Analisis Errores', time: '45-80m' },
+    { w: 16, color: C_EMERALD, label: 'Sintesis', time: '80-90m' },
+    { w: 26, color: [100, 116, 139], label: 'Descanso Real', time: '90-110m' },
+  ];
+
+  let curX = barX;
+  for (const seg of segments) {
+    pdf.doc.setFillColor(...seg.color);
+    pdf.doc.rect(curX, barY, seg.w, 12, 'F');
+    pdf.doc.setTextColor(...(seg.color === C_GOLD ? C_OBSIDIAN : ([255, 255, 255] as Rgb)));
+    pdf.doc.setFont('helvetica', 'bold');
+    pdf.doc.setFontSize(7.4);
+    pdf.doc.text(seg.time, curX + 2, barY + 7.5);
+
+    pdf.doc.setTextColor(...C_SLATE_700);
+    pdf.doc.setFont('helvetica', 'bold');
+    pdf.doc.setFontSize(7.5);
+    pdf.doc.text(seg.label, curX + 1, barY + 17.5);
+    curX += seg.w;
+  }
+
+  pdf.doc.setFont('helvetica', 'normal');
+  pdf.doc.setFontSize(8.1);
+  pdf.doc.setTextColor(...C_SLATE_500);
+  pdf.doc.text('Regla de oro: En los ultimos 20 min evita redes sociales (sobrecarga de dopamina); camina, hidrata y mira a lo lejos.', barX, barY + 25);
+  pdf.y = diagY + 50;
+
+  pdf.addSubheading('Ejemplo Real Cronometrado: Sesion de Pensamiento Matematico (Porcentajes y Ecuaciones)');
+  pdf.addTable(
+    ['Tramo', 'Accion Exacta del Aspirante UAA', 'Por que Funciona Neurobiologicamente'],
+    [
+      ['Min 00-05', 'Descarga cognitiva en papel + celular en modo avion + Play Audio 40 Hz.', 'Libera memoria de trabajo de pendientes externos.'],
+      ['Min 05-45', 'Resuelve 15 reactivos de porcentajes SIN ver respuestas ni apuntes.', 'La friccion activa noradrenalina y plasticidad sinaptica.'],
+      ['Min 45-75', 'Califica, detecta 4 errores, lee explicacion y anota la trampa en Bitacora.', 'Corregir el error inmediatamente despues fija el circuito correcto.'],
+      ['Min 75-90', 'Cierra el cuaderno y explica en voz alta las 3 formulas usadas hoy.', 'Consolida recuperacion activa sin ilusion de competencia.'],
+      ['Min 90-110', 'Levanta, camina 10 min, toma agua, respira hondo (cero TikTok/Reels).', 'Permite al hipocampo transferir lo aprendido mientras descansas.'],
+    ],
+    [24, 82, 70]
+  );
+
+  // PAGE 3: MODULO 02 - FORGETTING CURVE + WORKED SPACED REPETITION EXAMPLE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 02', 'Curva del Olvido vs. Repaso Espaciado (1 - 3 - 7 - 14 - 30)', C_EMERALD);
+  pdf.addParagraph(
+    'Sin repaso estructurado, el cerebro descarta hasta el 70% de un tema estudiado en 48 horas. En cambio, cada micro-sesion de recuperacion activa (autoevaluacion sin ver apuntes) aplana la curva y eleva la retencion por encima del 85% rumbo al examen UAA.'
+  );
+
+  pdf.ensureSpace(66);
+  const chY = pdf.y + 2;
+  pdf.doc.setFillColor(255, 255, 255);
+  pdf.doc.setDrawColor(...C_BORDER);
+  pdf.doc.roundedRect(pdf.margin, chY, pdf.maxWidth, 58, 2.5, 2.5, 'FD');
+
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setFontSize(9.1);
+  pdf.doc.setTextColor(...C_SLATE_900);
+  pdf.doc.text('RETENCION DE MEMORIA A 14 DIAS: ESTUDIO PASIVO VS. REPASO ESPACIADO', pdf.margin + 5, chY + 7);
+
+  const axX = pdf.margin + 18;
+  const axY = chY + 13;
+  const axW = 148;
+  const axH = 33;
+
+  pdf.doc.setDrawColor(...C_SLATE_500);
+  pdf.doc.setLineWidth(0.4);
+  pdf.doc.line(axX, axY, axX, axY + axH);
+  pdf.doc.line(axX, axY + axH, axX + axW, axY + axH);
+
+  pdf.doc.setFontSize(7.5);
+  pdf.doc.setTextColor(...C_SLATE_500);
+  pdf.doc.text('100%', axX - 11, axY + 3);
+  pdf.doc.text('50%', axX - 9, axY + axH / 2 + 1);
+  pdf.doc.text('Dia 0', axX - 2, axY + axH + 5);
+  pdf.doc.text('Dia 1', axX + 26, axY + axH + 5);
+  pdf.doc.text('Dia 3', axX + 56, axY + axH + 5);
+  pdf.doc.text('Dia 7', axX + 94, axY + axH + 5);
+  pdf.doc.text('Dia 14', axX + 136, axY + axH + 5);
+
+  pdf.doc.setDrawColor(220, 38, 38);
+  pdf.doc.setLineWidth(0.75);
+  pdf.doc.line(axX, axY + 2, axX + 28, axY + 18);
+  pdf.doc.line(axX + 28, axY + 18, axX + 60, axY + 27);
+  pdf.doc.line(axX + 60, axY + 27, axX + axW, axY + 31);
+
+  pdf.doc.setDrawColor(...C_EMERALD);
+  pdf.doc.setLineWidth(0.95);
+  const pts: Array<[number, number]> = [
+    [axX, axY + 2],
+    [axX + 28, axY + 12.5],
+    [axX + 29, axY + 3],
+    [axX + 58, axY + 10.5],
+    [axX + 59, axY + 3],
+    [axX + 96, axY + 8.5],
+    [axX + 97, axY + 2.5],
+    [axX + axW, axY + 5.5],
+  ];
+  for (let i = 0; i < pts.length - 1; i++) {
+    pdf.doc.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+  }
+  pdf.doc.setFillColor(...C_GOLD);
+  for (const idx of [2, 4, 6]) {
+    pdf.doc.circle(pts[idx][0], pts[idx][1], 1.5, 'F');
+  }
+
+  pdf.doc.setFontSize(7.8);
+  pdf.doc.setTextColor(...C_EMERALD);
+  pdf.doc.text('Linea Verde: Repaso activo (Dias 1, 3, 7, 14) -> >85% retencion', axX + 2, chY + 55);
+  pdf.doc.setTextColor(185, 28, 28);
+  pdf.doc.text('Linea Roja: Releer sin autoevaluarse -> <25%', axX + 92, chY + 55);
+  pdf.y = chY + 63;
+
+  pdf.addSubheading('Ejemplo Practico: Como Aplicar el Ciclo 1-3-7-14 al Tema "Ecuaciones Cuadraticas"');
+  pdf.addTable(
+    ['Intervalo', 'Tiempo', 'Que Haces Concretamente (Sin Hacer Trampa)'],
+    [
+      ['Dia 0 (Base)', '60 min', 'Entiendes factorizacion + formula general y resuelves 8 reactivos cronometrados.'],
+      ['Dia 1 (+24h)', '8 min', 'En hoja en blanco escribes x = (-b +- raiz(b^2 - 4ac)) / 2a de memoria y haces 2 ejercicios.'],
+      ['Dia 3 (+72h)', '10 min', 'Resuelves solo el reactivo que fallaste el Dia 0 y explicas en voz alta por que cambio de signo.'],
+      ['Dia 7 y Dia 14', '12 min', 'Mezclas 3 reactivos de ecuaciones con 3 de porcentajes bajo limite de 75 seg cada uno.'],
+      ['Dia 30 (Pre-UAA)', '10 min', 'Escaneo final de tu Bitacora: verificas si el tema paso de Semaforo Rojo a Verde.'],
+    ],
+    [30, 20, 126]
+  );
+
+  // PAGE 4: MODULO 03 - FEYNMAN METHOD DEEP DIVE + FULL WORKED EXAMPLE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 03', 'Metodo Feynman Profundo (Con Ejemplo Completo Resuelto)', C_GOLD);
+  pdf.addParagraph(
+    'El fisico Richard Feynman demostro que la comprension real se mide por tu capacidad de explicar una idea compleja en lenguaje cotidiano y sin leer definiciones. Si necesitas usar palabras rebuscadas para esconder una duda, todavia no dominas el concepto.'
+  );
+  pdf.addStepFlowDiagram('LOS 4 PASOS DEL METODO FEYNMAN EN ACCION', [
+    { code: 'P1', label: 'Elige el Concepto', detail: 'Anota un tema puntual de tu semaforo rojo EXANI.', accent: C_GOLD_DARK },
+    { code: 'P2', label: 'Explica Simple', detail: 'Redactalo como para un nino de 12 anos sin jerga.', accent: C_BLUE },
+    { code: 'P3', label: 'Detecta Lagunas', detail: 'Subraya donde dudaste y vuelve justo a esa parte.', accent: [185, 28, 28] },
+    { code: 'P4', label: 'Analogia + Prueba', detail: 'Crea imagen mental y valida con 3 reactivos.', accent: C_EMERALD },
+  ]);
+
+  pdf.addCalloutBox(
+    'Ejemplo Completo Aplicado: "Regla de Tres Directa vs. Regla de Tres Inversa"',
+    '1) Tema: Distinguir proporcionalidad directa de inversa.\n2) Explicacion sencilla: En la directa, si compro el doble de boletos pago el doble de dinero (ambas suben juntas -> multiplico cruzado). En la inversa, si contrato al doble de albaniles para la misma barda, se tardan la mitad del tiempo (una sube y otra baja -> multiplico horizontal).\n3) Laguna detectada: Me equivoque al plantear problemas de "llaves de agua que llenan un tinaco": creia que mas llaves = mas tiempo, cuando mas llaves = MENOS tiempo (inversa).\n4) Analogia final: "Mas manos repartiendo el mismo trabajo = termino mas rapido (multiplico en linea recta: A x B / C)."',
+    'emerald'
+  );
+
+  pdf.addTwoColumnCompareCard({
+    leftTitle: 'Ficha Feynman Debil (Ilusion de Estudio)',
+    leftTone: 'red',
+    leftItems: [
+      'Copia literal la definicion de Wikipedia: "Una magnitud es inversamente proporcional...".',
+      'No identifica en que tipo de problemas se confunde.',
+      'No incluye ningun ejercicio de verificacion posterior.',
+    ],
+    rightTitle: 'Ficha Feynman Nivel UAA (Alta Retencion)',
+    rightTone: 'emerald',
+    rightItems: [
+      'Usa una historia cotidiana (albaniles, llaves, velocidad de coche).',
+      'Captura exactamente el paso donde dudaste ("multiplicar en linea").',
+      'Se valida resolviendo 3 reactivos nuevos en menos de 4 minutos.',
+    ],
+  });
+
+  // PAGE 5: MODULO 04 - DESARME FILOSOFICO + WORKED READING EXAMPLE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 04', 'Desarme Filosofico para Comprension Lectora (Ejemplo Guiado)', C_BLUE);
+  pdf.addParagraph(
+    'En Comprension Lectora EXANI-II casi nunca te preguntan datos memoristicos: te evaluan si puedes rastrear la postura del autor, sus conectores de giro y descartar distractores extremos.'
+  );
+  pdf.addCalloutBox(
+    'Texto Real de Practica (Como Anotarlo en 35 Segundos)',
+    '"[Tesis]: La inteligencia artificial agiliza la deteccion temprana en radiografias clinicas; [CONECTOR DE GIRO: SIN EMBARGO], delegar el diagnostico final sin supervision medica multiplica errores en casos atipicos. [Conclusion]: Por lo tanto, el algoritmo funciona mejor como copiloto diagnostico y no como reemplazo del criterio humano."',
+    'blue'
+  );
+  pdf.addTable(
+    ['Paso del Desarme', 'Que Detectamos en el Fragmento', 'Como Elimina Distractores'],
+    [
+      ['1. Tesis Central', 'La IA ayuda en velocidad, pero falla sola en casos atipicos.', 'Descarta opciones que digan "la IA es inutil" o "la IA es perfecta".'],
+      ['2. Conector de Giro', '"Sin embargo" introduce la limitacion critica tras el elogio.', 'Lo que va DESPUES del "sin embargo" suele ser la idea que pregunta CENEVAL.'],
+      ['3. Supuesto Implicito', 'Los casos clinicos reales tienen excepciones que requieren juicio humano.', 'Te ayuda a responder preguntas de "Se infiere que...".'],
+      ['4. Descarte Extremos', 'El autor dice "como copiloto", no "prohibir tecnologia".', 'Elimina cualquier opcion con "siempre", "nunca", "obsoleto" o "prohibicion".'],
+    ],
+    [34, 68, 74]
+  );
+  pdf.addCalloutBox(
+    'Regla de Oro en Conectores EXANI-II',
+    'Cuando leas: "no obstante", "pese a", "aunque", "sin embargo" -> subraya fuerte la oracion siguiente. Cuando leas: "en consecuencia", "por ende", "por lo tanto" -> ahi esta la conclusion oficial del autor.',
+    'gold'
+  );
+
+  // PAGE 6: MODULO 05 - EISENHOWER MATRIX + TRAFFIC LIGHT + REAL STUDENT CASE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 05', 'Matriz Eisenhower 2x2 y Sistema Semaforo (Con Caso Real UAA)', C_GOLD);
+  pdf.addParagraph(
+    'El mayor enemigo del aspirante no es la falta de horas, sino gastar energia en estudio comodo (repasar temas donde ya tienes 90%) mientras dejas tus areas en semaforo rojo intactas.'
+  );
+
+  pdf.ensureSpace(98);
+  const mx = pdf.margin;
+  const my = pdf.y + 2;
+  const qw = 86;
+  const qh = 44;
+  const quadrants: Array<{ x: number; y: number; bg: Rgb; accent: Rgb; title: string; body: string }> = [
+    {
+      x: mx,
+      y: my,
+      bg: [254, 242, 242],
+      accent: [185, 28, 28],
+      title: 'C1 · URGENTE + IMPORTANTE (75% TIEMPO)',
+      body: '- Subareas de tu diagnostico en Semaforo Rojo (<60%).\n- Simulacros cronometrados con hoja de burbujas.\n- Auditoria obligatoria de bitacora de errores.',
+    },
+    {
+      x: mx + qw + 4,
+      y: my,
+      bg: C_EMERALD_BG,
+      accent: C_EMERALD,
+      title: 'C2 · IMPORTANTE + NO URGENTE (20% TIEMPO)',
+      body: '- Repaso espaciado Dias 1, 3, 7, 14, 30.\n- Lectura critica con Desarme Filosofico.\n- Sueno 7.5-8h y protocolo NSDR pre-examen.',
+    },
+    {
+      x: mx,
+      y: my + qh + 4,
+      bg: C_GOLD_PALE,
+      accent: C_GOLD_DARK,
+      title: 'C3 · URGENTE + NO IMPORTANTE (REDUCIR)',
+      body: '- Chats de grupo preguntando "que viene en el examen".\n- Pasar apuntes a limpio con plumones sin resolver reactivos.\n- Responder notificaciones en bloque 90/20.',
+    },
+    {
+      x: mx + qw + 4,
+      y: my + qh + 4,
+      bg: [241, 245, 249],
+      accent: C_SLATE_500,
+      title: 'C4 · NI URGENTE NI IMPORTANTE (ELIMINAR)',
+      body: '- Scroll infinito en descansos de 20 minutos.\n- Releer resumenes pasivos a medianoche.\n- Material viejo ajeno al temario EXANI-II CENEVAL.',
+    },
+  ];
+
+  for (const q of quadrants) {
+    pdf.doc.setFillColor(...q.bg);
+    pdf.doc.setDrawColor(...q.accent);
+    pdf.doc.setLineWidth(0.4);
+    pdf.doc.roundedRect(q.x, q.y, qw, qh, 2, 2, 'FD');
+
+    pdf.doc.setTextColor(...q.accent);
+    pdf.doc.setFont('helvetica', 'bold');
+    pdf.doc.setFontSize(8);
+    pdf.doc.text(cleanPdf(q.title), q.x + 4, q.y + 6.5);
+
+    pdf.doc.setTextColor(...C_SLATE_700);
+    pdf.doc.setFont('helvetica', 'normal');
+    pdf.doc.setFontSize(8.1);
+    const qLines = pdf.doc.splitTextToSize(cleanPdf(q.body), qw - 8) as string[];
+    pdf.doc.text(qLines, q.x + 4, q.y + 13);
+  }
+  pdf.y = my + qh * 2 + 10;
+
+  pdf.addSubheading('Ejemplo Real: Distribucion Semanal de Aspirante a Medicina UAA (14 Horas/Semana)');
+  pdf.addTable(
+    ['Color Semaforo en Diagnostico', 'Area Ejemplo', 'Tiempo Asignado', 'Accion Semanal'],
+    [
+      ['ROJO (<60% aciertos)', 'Pensamiento Matematico (5/13)', '9.5 horas (68%)', '6 bloques 90/20 de practica cronometrada + Feynman'],
+      ['AMARILLO (60-79% aciertos)', 'Pensamiento Analitico (9/12)', '3.0 horas (22%)', '2 bloques de sucesiones y silogismos + bitacora'],
+      ['VERDE (>=80% aciertos)', 'Comprension Lectora (11/13)', '1.5 horas (10%)', 'Solo mantenimiento con repaso espaciado y 1 simulacro'],
+    ],
+    [42, 44, 30, 60]
+  );
+
+  // PAGE 7: MODULO 06 - STUDY RETENTION BARS + BITACORA ARCHITECTURE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 06', 'Arquitectura Anti-Distracciones y Bitacora Inteligente de Errores', C_EMERALD);
+  pdf.addParagraph(
+    'Un estudiante promedio resuelve 100 ejercicios, ve su calificacion (65%), cierra el cuaderno y pasa al siguiente tema. Un estudiante estrategico convierte cada error en una regla anti-trampa que nunca vuelve a repetir.'
+  );
+  pdf.addHorizontalBarsDiagram('EFICACIA COMPARADA DE METODOS DE PREPARACION (RETENCION + VELOCIDAD)', [
+    { label: 'Releer guia subrayada', valueLabel: '18% eficacia', pct: 18, color: [185, 28, 28] },
+    { label: 'Ver videos sin pausar', valueLabel: '24% eficacia', pct: 24, color: [217, 119, 6] },
+    { label: 'Flashcards de memoria', valueLabel: '69% eficacia', pct: 69, color: C_BLUE },
+    { label: 'Metodo Feynman hablado', valueLabel: '78% eficacia', pct: 78, color: C_VIOLET },
+    { label: 'Simulacro + Bitacora Errores', valueLabel: '92% eficacia', pct: 92, color: C_EMERALD },
+  ]);
+
+  pdf.addSubheading('Ejemplo de Como Llenar tu Bitacora de Errores (Modelo Real)');
+  pdf.addTable(
+    ['Reactivo / Tema', 'Que Respondi vs Correcta', 'Por que Cai en la Trampa', 'Regla de Oro Anti-Error'],
+    [
+      ['#15 Interes / Descuento', 'Respondi 10% neto -> Correcta 10% menos (90)', 'Sume +10% y reste -10% sobre base distinta.', 'Siempre calcula el segundo % sobre el nuevo monto.'],
+      ['#29 Silogismos Logicos', 'Conclui "Algunos B son C" -> Era invalido', 'Asumi equivalencia que no decian premisas.', 'Dibuja circulos de Venn antes de descartar.'],
+      ['#42 Acento Diacritico', 'Puse "te" con tilde en pronombre', 'Confundi "te" bebida con "te" pronombre.', 'Tilde en "te" SOLO cuando puedas cambiarlo por "cafe".'],
+    ],
+    [34, 46, 48, 48]
+  );
+
+  pdf.addCalloutBox(
+    'Protocolo Anti-Celular de 3 Barreras',
+    '1) Deja el telefono en otra habitacion o en mochila cerrada durante los 90 min. 2) Cierra todas las pestanas de redes sociales en tu computadora. 3) Usa una alarma de cocina o cronometro dedicado para no mirar la pantalla del celular.',
+    'gold'
+  );
+
+  // PAGE 8: MODULO 07 - 3 ACTION PLANS (30 DAYS, 15 DAYS, 7 DAYS)
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 07', '3 Rutas Exactas Segun Cuantos Dias Te Faltan para el Examen UAA', C_VIOLET);
+  pdf.addParagraph('Elige tu escenario actual y sigue el esquema diario sin improvisar:');
+  pdf.addTable(
+    ['Escenario', 'Carga Diaria Sugerida', 'Distribucion Semanal Optima'],
+    [
+      ['Ruta 30 Dias (Ideal)', '2 ciclos 90/20 diarios (3h)', 'Sem 1-2: Cerrar temas Rojos con Feynman. Sem 3: Banco 50 reactivos + Bitacora. Sem 4: 2 simulacros completos + NSDR.'],
+      ['Ruta 15 Dias (Intensiva)', '2-3 ciclos 90/20 diarios (4h)', 'Dias 1-5: Matematicas + Analitico intensivos. Dias 6-10: Lectura + Lengua + 50 reactivos. Dias 11-15: Auditoria de errores + sueno 8h.'],
+      ['Ruta 7 Dias (Rescate)', '2 ciclos focalizados (3h max)', 'CERO temas gigantes nuevos de baja probabilidad. 80% en tus errores frecuentes de porcentaje, regla de tres, conectores y acentuacion + NSDR diario.'],
+    ],
+    [36, 42, 98]
+  );
+
+  pdf.addTwoColumnCompareCard({
+    leftTitle: 'Lo que Destruye tu Ultima Semana',
+    leftTone: 'red',
+    leftItems: [
+      'Desvelarte estudiando de 11 PM a 3 AM (destruye memoria consolidada).',
+      'Hacer 3 simulacros el mismo dia sin revisar ninguno.',
+      'Tomar bebidas energeticas en exceso antes de dormir.',
+    ],
+    rightTitle: 'Lo que Asegura tu Mejor Puntaje',
+    rightTone: 'emerald',
+    rightItems: [
+      'Repasar tu Bitacora de Errores 25 minutos al dia.',
+      'Mantener horario fijo de sueno 7.5 a 8 horas toda la semana.',
+      'Escuchar el audio NSDR la noche previa y respirar 4x4 en aula.',
+    ],
+  });
+
+  // PAGE 9: PRINTABLE 01 - FEYNMAN WORKSHEET
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Plantilla Imprimible 01', 'Hoja de Trabajo: Metodo Feynman en 4 Pasos', C_GOLD);
+  pdf.addParagraph('Imprime esta hoja (o duplica su estructura en tu libreta) cada vez que detectes un tema en Semaforo Rojo.');
+  pdf.addWorksheetBox('1. Concepto EXANI-II a dominar', 'Ejemplo: Regla de tres inversa / Silogismos / Ecuaciones cuadraticas / Acento diacritico', 24, 1);
+  pdf.addWorksheetBox('2. Explicacion sencilla (como para un alumno de 12 anos, CERO apuntes)', 'Escribe con palabras cotidianas e incluye un ejemplo numerico o de la vida diaria:', 52, 5);
+  pdf.addWorksheetBox('3. Donde me trabe o dude al explicarlo? (Laguna real detectada)', 'Anota exactamente el paso, signo o regla que olvidaste y su correccion:', 40, 3);
+  pdf.addWorksheetBox('4. Analogia final + Verificacion en 3 reactivos nuevos', 'Mi analogia visual + Resultado tras repasar fuente (___ / 3 aciertos en ___ min):', 36, 3);
+
+  // PAGE 10: PRINTABLE 02 - BRAIN DUMP + SPACED TRACKER (D1, D3, D7, D14, D30)
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Plantilla Imprimible 02', 'Descarga Cognitiva y Tracker de Repaso (D1 - D30)', C_EMERALD);
+  pdf.addWorksheetBox(
+    'Descarga Cognitiva Pre-Estudio (3-5 minutos antes de iniciar tu bloque 90/20)',
+    'Vacia aqui pendientes, mensajes por responder o ideas sueltas para dejar la mente libre:',
+    38,
+    3
+  );
+  pdf.addSubheading('Bitacora Oficial de Repaso Espaciado EXANI-II');
+  pdf.addTable(
+    ['Tema o Subarea Fallada', 'Area', 'D1', 'D3', 'D7', 'D14', 'D30'],
+    [
+      ['Ejemplo: Porcentajes sucesivos', 'Matem.', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', ''],
+    ],
+    [76, 40, 12, 12, 12, 12, 12],
+    2
+  );
+
+  // PAGE 11: PRINTABLE 03 - WEEKLY ULTRADIAN PLANNER
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Plantilla Imprimible 03', `Planificador Semanal Ultradiano (${cycle.shortCycleTag})`, C_BLUE);
+  pdf.addParagraph('Asigna tus bloques en tus horas pico de energia. Marca la casilla solo al completar los 90 min sin celular + 20 min de descanso real.');
+  pdf.addTable(
+    ['Dia', 'Bloque 1 (Prioridad Semaforo Rojo)', 'Bloque 2 (Practica / Repaso Espaciado)', 'Hecho'],
+    [
+      ['Lunes', '', '', ''],
+      ['Martes', '', '', ''],
+      ['Miercoles', '', '', ''],
+      ['Jueves', '', '', ''],
+      ['Viernes', '', '', ''],
+      ['Sabado', 'Simulacro cronometrado (50 reactivos)', 'Auditoria completa en Bitacora de Errores', ''],
+      ['Domingo', 'Descanso cognitivo + Audio NSDR 10 min', 'Lectura ligera de reglas y formulas', ''],
+    ],
+    [24, 68, 68, 16],
+    true
+  );
+  pdf.addWorksheetBox(
+    'Meta Cuantitativa de Esta Semana (Ej: Subir Matematicas de 6/13 a 10/13)',
+    'Compromiso semanal firmado + Premio saludable al cumplir 5 de 7 dias:',
+    34,
+    2
+  );
+
+  // PAGE 12: PRINTABLE 04 - MASTER ERROR AUDIT LOG
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Plantilla Imprimible 04', 'Bitacora Maestra de Errores y Trampas EXANI-II', C_GOLD);
+  pdf.addParagraph('Esta hoja vale oro: repasa solo esta pagina 15 minutos antes de cada nuevo simulacro para no volver a caer en los mismos distractores.');
+  pdf.addTable(
+    ['# / Tema', 'Area', 'Por que Elegi el Distractor?', 'Regla de Oro para No Volver a Fallar', 'Ok'],
+    [
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+      ['', '', '', '', ''],
+    ],
+    [28, 24, 52, 58, 14],
+    true
+  );
+
+  // PAGE 13: MODULO 08 - 40 HZ AUDIO + SLEEP CONSOLIDATION
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 08', 'Protocolo Neuroacustico 40 Hz (.wav) e Higiene del Sueno', C_VIOLET);
+  pdf.addParagraph(
+    'Junto con este manual descargaste el archivo Audio-Binaural-40Hz-Enfoque-MiguelLopez.wav (180 segundos en bucle o reproduccion continua desde la plataforma).'
+  );
+  pdf.addBullet('Principio fisico: El oido izquierdo recibe 200 Hz y el derecho 240 Hz; tu tallo cerebral procesa la diferencia (40 Hz Gamma), estado vinculado con atencion sostenida y union de informacion en memoria de trabajo.');
+  pdf.addBullet('Audifonos estereo obligatorios (L/R bien colocados) a volumen bajo-moderado (30% a 45%). No debe distraerte.');
+  pdf.addBullet('Cuando usarlo: Los primeros 25 a 45 minutos del bloque Ultradiano mientras lees textos densos o resuelves matematicas.');
+  pdf.addBullet('Cuando NO usarlo: Nunca en los 90 minutos previos a dormir (activa alerta) ni al conducir/operar maquinaria.');
+
+  pdf.addTwoColumnCompareCard({
+    leftTitle: 'Dia: Audio 40 Hz (Modo Enfoque Gamma)',
+    leftTone: 'blue',
+    leftItems: [
+      'Aumenta claridad durante lectura critica y calculo.',
+      'Ideal entre 8:00 AM y 7:00 PM en ciclos 90/20.',
+      'Acompanar siempre de objetivo unico escrito.',
+    ],
+    rightTitle: 'Noche: Sueno 7.5-8h (Consolidacion REM)',
+    rightTone: 'violet',
+    rightItems: [
+      'El hipocampo fija lo estudiado mientras duermes profundo.',
+      'Estudiar 1h menos para dormir 7.5h RINDE MAS que desvelarse.',
+      'Cierra pantallas 45 min antes de dormir o usa Audio NSDR.',
+    ],
+  });
+
+  // PAGE 14: CLOSING ACTION CHECKLIST
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Cierre Accionable', 'Checklist de Arranque Inmediato (Primeros 7 Dias)', C_EMERALD);
+  pdf.addParagraph('Marca cada paso conforme lo completes durante tu primera semana aplicando el Kit de Neuro-Aprendizaje:');
+  pdf.addBullet('Imprimir (o preparar en libreta) las Plantillas 01, 02, 03 y 04 de este manual.', true);
+  pdf.addBullet('Configurar espacio de estudio libre de celular y preparar audifonos estereo para el audio 40 Hz.', true);
+  pdf.addBullet('Completar mi primer Ciclo Ultradiano real de 90 min + 20 min de descanso sin pantallas.', true);
+  pdf.addBullet('Redactar al menos 3 Fichas Feynman de mis temas mas dificiles sin copiar definiciones.', true);
+  pdf.addBullet('Registrar al menos 5 errores reales en la Bitacora Maestra con su Regla de Oro anti-trampa.', true);
+  pdf.addBullet('Ejecutar mis primeros repasos espaciados de Dia 1 y Dia 3 sin ver apuntes.', true);
+  pdf.addBullet('Dormir minimo 7.5 horas al menos 5 de los 7 dias de esta semana.', true);
+
+  pdf.addCalloutBox(
+    'Mensaje Final de Miguel Lopez',
+    'La diferencia entre un aspirante agotado y un admitido en la UAA no esta en estudiar 10 horas diarias sin rumbo, sino en proteger tu atencion, corregir con precision tus errores y repetir con inteligencia. Ahora pasa a la accion hoy mismo.',
+    'gold'
+  );
+
+  pdf.finalizeHeadersAndFooters();
+  return pdf.doc;
+};
+
+// =========================================================================
+// 3. PACK 2: BANCO DE 50 REACTIVOS EXANI-II ($149 MXN) -> 25 Paginas
+// =========================================================================
+export const buildReactivos50Pdf = (diagnosticReportText?: string | null): jsPDF => {
+  const cycle = getUaaCycleContext();
+  const pdf = new LuxuryEditorialPdf(`PACK 02 - BANCO DE 50 REACTIVOS EXANI-II ${cycle.targetAdmissionYear}`);
+  pdf.addLuxuryCover({
+    badge: `Edición ${cycle.editionLabel}`,
+    title: 'Banco de 50 Reactivos EXANI-II UAA',
+    subtitle: `Manual estrategico alineado a CENEVAL (${EXAM_SOURCES_SNAPSHOT.lastSyncedLabel}): grafica de metas UAA, formulario de 4 areas, cuadernillo limpio, hoja de burbujas 1-50 y solucionario.`,
+    edition: 'Estructura Completa del Cuadernillo (25 Paginas)',
+    accentColor: C_GOLD,
+    tocItems: [
+      { code: '01', title: 'Mapa CENEVAL, Grafica de Metas UAA y Formulario Maestro', detail: 'Puntajes por carrera, regla 45-75-15, traps comunes y acordeon de 4 areas' },
+      { code: '02', title: 'Parte I: Simulacro Limpio (Reactivos 1 al 50)', detail: 'Cuadernillo formato examen sin respuestas visibles para resolver en 65 min' },
+      { code: '03', title: 'Parte II: Hoja Optica de Burbujas (A/B/C/D) y Clave Rapida', detail: 'Hoja imprimible 1-50 + autodiagnostico por area + formula CENEVAL' },
+      { code: '04', title: 'Parte III: Solucionario Comentado Completo + Bitacora UAA', detail: 'Explicacion paso a paso de los 50 reactivos y plan segun tu semaforo' },
+    ],
+    footerNote: `Referencia oficial: ${EXAM_SOURCES_SNAPSHOT.cenevalOfficial.duration} | ${EXAM_SOURCES_SNAPSHOT.uaaOfficial.admissionWeighting}`,
+  });
+
+  // PAGE 2: BLUEPRINT, HORIZONTAL SCORE CHART + OPTIONAL DIAGNOSTIC REPORT
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Guia Tactica 01', 'Distribucion Oficial y Grafica de Metas UAA (Escala CENEVAL)', C_GOLD);
+  pdf.addTable(
+    ['Area Troncal EXANI-II', 'Reactivos', 'Tiempo Meta', 'Enfoque Principal Evaluado'],
+    [
+      ['1. Comprension Lectora', '1 al 13 (13)', '18 min', 'Tesis, inferencias, conectores logicos, tono y proposito'],
+      ['2. Pensamiento Matematico', '14 al 26 (13)', '20 min', 'Porcentajes, conjuntos, ecuaciones, geometria y probabilidad'],
+      ['3. Pensamiento Analitico', '27 al 38 (12)', '15 min', 'Sucesiones numericas, silogismos, analogias y rotacion espacial'],
+      ['4. Estructura de la Lengua', '39 al 50 (12)', '12 min', 'Concordancia, acento diacritico, puntuacion, vicios y cohesion'],
+    ],
+    [52, 27, 23, 74]
+  );
+
+  pdf.addHorizontalBarsDiagram('METAS REFERENCIALES CENEVAL (ESCALA 700 - 1,300 PTS) POR ZONA DE CARRERA', [
+    { label: 'Medicina / Alta Demanda', valueLabel: '44-50 aciertos (1,228+)', pct: 95, color: C_EMERALD },
+    { label: 'Estomatologia / Salud', valueLabel: '38-43 aciertos (1,156+)', pct: 82, color: C_BLUE },
+    { label: 'Derecho / Psicologia / Ing.', valueLabel: '30-37 aciertos (1,060+)', pct: 68, color: C_GOLD_DARK },
+    { label: 'Zona de Refuerzo Urgente', valueLabel: '22-29 aciertos (<1,050)', pct: 48, color: [185, 28, 28] },
+  ]);
+
+  if (diagnosticReportText && diagnosticReportText.trim()) {
+    pdf.addSubheading('Tu Diagnostico Personal Integrado de Esta Sesion');
+    const cleanRep = diagnosticReportText
+      .replace(/\*\*/g, '')
+      .replace(/^#{1,4}\s*/gm, '')
+      .trim();
+    const lines = cleanRep.split('\n').filter((l) => l.trim() !== '').slice(0, 10);
+    pdf.addCalloutBox('Resumen Evaluado en Plataforma', lines.join('\n'), 'emerald');
+  } else {
+    pdf.addCalloutBox(
+      `Formula CENEVAL + Estructura Oficial (${EXAM_SOURCES_SNAPSHOT.lastSyncedLabel})`,
+      `Puntaje = 700 + (Aciertos x 12). Ej: 40/50 -> 1,180 pts.\nExamen real CENEVAL: 30 Lectura + 30 Redaccion + 30 Matematicas + 2 modulos especificos (24 c/u, o Premedicina 48). ${EXAM_SOURCES_SNAPSHOT.uaaOfficial.admissionWeighting}`,
+      'gold'
+    );
+  }
+
+  // PAGE 3: SPEED STRATEGY (45-75-15), TRAPS + 2 WORKED DISCARD EXAMPLES
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Guia Tactica 02', 'Regla 45-75-15, Anatomia de Trampas y Ejemplos de Descarte', C_BLUE);
+  pdf.addStepFlowDiagram('GESTION DE TIEMPO POR REACTIVO: REGLA 45 - 75 - 15', [
+    { code: '45s', label: 'Lectura Rapida', detail: 'Entiende que preguntan y descarta 2 absurdas.', accent: C_EMERALD },
+    { code: '75s', label: 'Limite Maximo', detail: 'Si llegas a 75s sin salida, marca (*) y salta ya.', accent: C_GOLD_DARK },
+    { code: '15s', label: 'Segunda Vuelta', detail: 'Vuelve al final solo a los (*) con mente fresca.', accent: C_BLUE },
+    { code: '100%', label: 'Cero Blancos', detail: 'Nunca dejes burbujas vacias en examen real.', accent: C_VIOLET },
+  ]);
+
+  pdf.addTwoColumnCompareCard({
+    leftTitle: '4 Trampas Clasicas de Distractores EXANI-II',
+    leftTone: 'red',
+    leftItems: [
+      'Resultado Intermedio: aparece en la opcion el paso 1 de la ecuacion antes de terminar.',
+      'Absolutismo Verbal: opciones con "siempre", "nunca", "todos" en textos con matiz.',
+      'Signo Invertido: cambiar + por - al despejar parentesis.',
+      'Base Equivocada: sumar +20% y restar -20% pensando que queda en 100%.',
+    ],
+    rightTitle: 'Como Resolver por Descarte Logico (2 Ejemplos)',
+    rightTone: 'emerald',
+    rightItems: [
+      'Matem. Ejemplo: "Un precio de $800 sube 25% y luego baja 20%". Sube a $1,000; 20% de $1,000 es $200 -> vuelve a $800! Error comun: restar 20% de $800.',
+      'Lectura Ejemplo: Ante "No es que falten recursos, sino planeacion", descarta de inmediato cualquier opcion que culpe a la "falta de dinero".',
+      'Siempre valida tu resultado sustituyendolo en la pregunta original.',
+    ],
+  });
+
+  pdf.addCalloutBox(
+    'Consejo de Oro Antes de Arrancar la Parte I',
+    'El examen no premia resolver primero el reactivo mas dificil por orgullo: cada reactivo facil de 25 segundos vale exactamente los mismos puntos que uno algebraico de 3 minutos. Asegura primero todos los faciles.',
+    'gold'
+  );
+
+  // PAGE 4: MASTER FORMULA & CHEAT SHEET ACROSS ALL 4 AREAS
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Acordeon Maestro', 'Formulario y Reglas Clave de las 4 Areas EXANI-II', C_EMERALD);
+  pdf.addTable(
+    ['Area EXANI-II', 'Formulas y Reglas Imprescindibles para Memorizar (Sin Consultar en Simulacro)'],
+    [
+      [
+        'Pensamiento Matematico',
+        '- Porcentaje directo: Aumento +p% = x(1 + p/100); Descuento -p% = x(1 - p/100).\n- Regla 3 directa: cruzada (mas -> mas). Regla 3 inversa: horizontal (mas -> menos).\n- Pendiente recta: m = (y2 - y1)/(x2 - x1) | Pitagoras: c^2 = a^2 + b^2 (triadas: 3-4-5, 5-12-13).\n- Area triangulo: (bh)/2 | Circulo: pi*r^2 | Probabilidad clasica: casos favorables / totales.\n- Media = suma/n | Mediana = dato central ordenado | Moda = valor mas repetido.',
+      ],
+      [
+        'Pensamiento Analitico',
+        '- Sucesiones: revisa 1) diferencia fija (+k), 2) razon (xk), 3) doble salto (n alternados) o 4) 2do nivel.\n- Silogismos: "Todo A es B" NO implica "Todo B es A". Dibuja circulos de inclusion antes de concluir.\n- Analogias: formula una oracion puente exacta ("A es herramienta para B") y aplicala a las 4 opciones.',
+      ],
+      [
+        'Comprension Lectora',
+        '- Conectores de contraste ("sin embargo", "no obstante", "aunque") marcan el giro central.\n- Conectores causales ("debido a", "puesto que") introducen evidencia o argumento.\n- Tono del autor: distingue si es objetivo/informativo, critico, ironico o exhortativo.',
+      ],
+      [
+        'Estructura de la Lengua',
+        '- Diacriticos clave: tu/el/mi (pronombre llevan tilde) vs tu/el/mi (posesivo/articulo sin tilde).\n- mas (cantidad) vs mas (pero) | aun (todavia) vs aun (incluso) | se (saber/ser) vs se (pronombre).\n- Concordancia: el verbo siempre concuerda en numero con el nucleo del sujeto ("El grupo de alumnos LLEGO").\n- Vicios a evitar: dequeismo ("pienso de que"), pleonasmo ("salir afuera"), anfibologia (doble sentido).',
+      ],
+    ],
+    [40, 136]
+  );
+
+  // PART I: CLEAN 50-QUESTION EXAM BOOKLET (NO SPOILERS)
+  const areas: ExaniArea[] = [
+    'Comprensión Lectora',
+    'Pensamiento Matemático',
+    'Pensamiento Analítico',
+    'Estructura de la Lengua',
+  ];
+
+  const areaIntroTip: Record<ExaniArea, string> = {
+    'Comprensión Lectora': 'Meta sugerida: 18 min (aprox. 80 seg/reactivo). Lee la pregunta antes del fragmento para saber que buscar.',
+    'Pensamiento Matemático': 'Meta sugerida: 20 min. Escribe tus operaciones en margen; cuida signos y descuentos sucesivos.',
+    'Pensamiento Analítico': 'Meta sugerida: 15 min. En sucesiones revisa saltos alternados; en silogismos dibuja diagramas simples.',
+    'Estructura de la Lengua': 'Meta sugerida: 12 min. Lee en voz mental para detectar discordancias de numero, genero o puntuacion.',
   };
-  let z=11.5;while(!layout(z,false)&&z>8.6)z-=.25;
-  if(!layout(z,true))throw Error('No cabe el bloque '+offset);
- }
- finish(){if(this.d.getNumberOfPages()!==this.count)throw Error('Revisar paginación');return this.d}
-}
-function passage(b:Book){
- b.page('Una hora para estudiar','LECTURA ORIGINAL   /   Observa qué cambia y qué permanece igual en las dos estrategias.');
- let y=68;for(const p of reading)y=b.block(p,19,y,165,13)+8;
- b.note(174,'ANTES DE ELEGIR','¿Qué hizo cada estudiante con la misma hora? Anota una acción, una razón y la frase del texto que respalda tu interpretación.');
- b.text('Evidencia en el texto',19,227,11,blue,true);[240,252,264].forEach(n=>b.line(n))
-}
-export function buildSampleKitPdf(){
- const b=new Book('MUESTRA','Una hora para estudiar','Lectura, razonamiento y revisión de errores. Seis preguntas con explicación, sin registro ni pago.',[
- 'Lee el caso de Lucía y Joel. Busca en el texto la razón de cada decisión.',
- 'Resuelve las seis preguntas antes de consultar las respuestas de la última página.',
- 'La muestra no predice tu admisión. Usa tus errores para elegir el siguiente ejercicio.'],5);
- passage(b);
- for(let i=0;i<2;i++){b.page(i?'Tres problemas breves':'Comprensión lectora','Marca una opción por pregunta. Anota por qué descartaste la alternativa más cercana.');b.questions(demo.slice(3*i,3*i+3),false,i*3)}
- b.page('Revisa tu razonamiento','SOLUCIONES   /   Cuenta un acierto solo si tu respuesta coincide antes de leer esta página.');b.questions(demo,true);return b.finish()
-}
-export function buildReactivos50Pdf(){
- const b=new Book('CUADERNO 02','50 ejercicios razonados','Práctica para EXANI-II. Material independiente de cuatro opciones, no equivalente al examen oficial.',[
- 'Lee el texto de la página 2. Resuelve las páginas 3 a 12 sin mirar las soluciones.',
- 'Usa la hoja de la página 13. Consulta el formulario de la página 14 al revisar, no al primer intento.',
- 'Compara tu procedimiento con las páginas 15 a 24. Elige una prioridad en la página 25.'],25);
- passage(b);
- for(let i=0;i<10;i++){b.page('Ejercicios   /   '+fmt(5*i+1)+' a '+fmt(5*i+5),'Resuelve de forma individual. Marca una sola respuesta. Deja una señal junto a las dudas.');b.questions(bank.slice(i*5,i*5+5),false,i*5)}
- b.page('Hoja de respuestas','Rellena un círculo por reactivo. Marca la última columna si necesitas revisar tu razonamiento.');
- for(let col=0;col<2;col++){const x=19+89*col;b.text('N.º         A          B          C          D        Duda',x,62,9,blue,true);for(let i=0;i<25;i++){
- const y=71+8*i;b.text(fmt(25*col+i+1),x,y,10,ink,true);b.line(y+2.8,x,80);b.d.setDrawColor('#647C93');for(let j=0;j<4;j++)b.d.circle(x+15+13*j,y-1,2);b.d.rect(x+69,y-3,4,4)}}
- b.page('Formulario de consulta','Identifica primero qué representa cada cantidad. Conserva las unidades hasta el último paso.');
- const notes=[
- ['PORCENTAJES','Porcentaje = parte / total × 100. Si un precio baja 20 %, el nuevo precio representa 0.80 del original. Para recuperar el original, divide el precio final entre 0.80.'],
- ['PROMEDIO Y MEDIANA','Media = suma / cantidad de datos. Para hallar la mediana ordena los valores y toma el central. Si hay dos centrales, calcula la media de ambos.'],
- ['RECTA Y PENDIENTE','Para dos puntos con distinta coordenada x: m = (y2 - y1) / (x2 - x1). Sustituye un punto en y = mx + b para despejar b. Comprueba con el segundo.'],
- ['MEDIDAS','Rectángulo: área = base × altura; perímetro = 2 × (base + altura). Triángulo rectángulo: hipotenusa² = cateto A² + cateto B². Expresa el área en unidades cuadradas.'],
- ['CONJUNTOS Y AZAR','En dos grupos, suma sus tamaños y resta la intersección para evitar duplicados. Con resultados equiprobables: probabilidad = casos favorables / casos posibles.']];
- notes.forEach(([k,v],i)=>b.note(58+43*i,k,v));
- for(let i=0;i<10;i++){b.page('Soluciones   /   '+fmt(5*i+1)+' a '+fmt(5*i+5),'Compara la razón, no solo la letra. Repite sin ayuda cada ejercicio que resolviste por descarte.');b.questions(bank.slice(i*5,i*5+5),true,i*5)}
- b.sheet('Tu siguiente sesión','Una respuesta correcta por azar también merece revisión.',[
- 'Aciertos por bloque: lectura __/13, matemáticas __/13, análisis __/12, lengua __/12.',
- 'Elige dos errores. ¿Se debieron a la lectura, al procedimiento o al tiempo?',
- 'Reescribe una pregunta cambiando un solo dato. Resuélvela y comprueba el resultado.',
- 'Fecha de revisión: __________ . ¿Qué evidencia mostrará que ya entiendes el procedimiento?']);return b.finish()
-}
-export function buildNeuroKitPdf(){
- const b=new Book('CUADERNO 01','Aprender sin apuntes','Plan de estudio con ejemplos resueltos, cuatro plantillas reutilizables y una pista estéreo opcional.',[
- 'Elige una dificultad real. Describe qué necesitas poder hacer, no cuántas páginas leerás.',
- 'Usa las páginas 2 a 10 para practicar. Conserva los intentos fallidos para compararlos.',
- 'Imprime las páginas 11 a 14 cada semana. La pista de tres minutos es opcional y no garantiza concentración.'],14);
- const lessons=[
- ['Del tema a la tarea','«Estudiar porcentajes» no dice qué tendrías que demostrar al terminar. Una tarea concreta sí permite comprobarlo.','Escribe un verbo, una condición y una forma de comprobar la respuesta. Guarda un problema parecido para el final.','En lugar de «ver descuentos», plantea: recuperar el precio original sin mirar la fórmula y verificar el resultado aplicando el descuento.','Convierte un tema de tu temario en una tarea que otra persona pueda comprobar.'],
- ['Una sesión que sí cabe','Tienes 35 minutos antes de salir. Abrir todos tus materiales puede dejarte sin tiempo para resolver un solo problema.','Divide el tiempo: 5 minutos para recordar, 20 para resolver y 10 para comparar. Si dispones de menos, reduce el número de ejercicios.','En 20 minutos: 3 para recordar cómo se calcula la media, 12 para dos problemas y 5 para revisar el que te costó más. Total: 20.','¿Cuánto tiempo tienes hoy? Asigna minutos a cada parte y verifica la suma.'],
- ['La explicación de un minuto','Al leer una solución, cada paso parece obvio. La dificultad aparece cuando necesitas explicar por qué se da ese paso.','Cierra el cuaderno. Explica la idea en lenguaje cotidiano, como si hablaras con una persona que nunca ha visto el problema.','Una rebaja de 20 % deja 80 de cada 100 pesos. Si pagué 640, busco la cantidad que produce 640 al multiplicarla por 0.80: son 800.','Explica por qué sumar 20 % a 640 no recupera el precio original. Comprueba ambas operaciones.'],
- ['Encuentra el salto lógico','Un grupo que asistió a una asesoría obtuvo más aciertos. Alguien concluye que la asesoría fue la causa.','Separa el dato de la conclusión. Busca otra explicación compatible con el dato y una comparación que ayude a distinguirlas.','Quienes asistieron quizá ya estudiaban más. Comparar el punto de partida de ambos grupos ayudaría a interpretar la diferencia.','Escribe una segunda explicación posible y el dato que pedirías antes de recomendar la asesoría.'],
- ['Dos caminos para verificar','El promedio de cuatro ejercicios es 8. Conoces tres notas: 7, 9 y 6. ¿Cuánto vale la cuarta?','Recupera primero la suma total. Resta las notas conocidas y verifica sustituyendo el resultado en la operación inicial.','La suma debe ser 4 × 8 = 32. Las tres notas suman 22. Falta 10. Al sustituir: (7 + 9 + 6 + 10) / 4 = 8.','Si la media deseada fuera 7.5, ¿qué nota faltaría? Escribe una comprobación completa.'],
- ['El distractor más convincente','Una biblioteca amplía su horario y aumentan las visitas. La pregunta pide qué se observó, no por qué ocurrió.','Subraya el verbo de la pregunta. Compara cada opción con el texto y marca qué dato tendría que añadirse para sostenerla.','«Aumentaron las visitas» reproduce el dato. «El horario atrajo a más lectores nuevos» añade tanto una causa como un tipo de visitante no registrado.','Redacta una respuesta incorrecta que parezca plausible e identifica exactamente qué agrega.'],
- ['Programa el siguiente intento','Esta tarde resolviste un problema con ayuda. ¿Qué harás mañana para saber si puedes resolverlo sin la guía?','Ensaya un calendario de revisión en los días 1, 3 y 7. Ajusta la siguiente cita según lo que consigas recuperar sin consultar.','Lunes: resuelve con ejemplo. Martes: repite sin verlo. Jueves: modifica una cantidad. Lunes siguiente: explica el método con un caso distinto.','Define la fecha, la pregunta y el criterio de éxito de tus siguientes dos repasos.'],
- ['Ensayo con y sin audio','Una pista instrumental puede resultar agradable o convertirse en una distracción. Decide según tu experiencia.','Compara dos bloques parecidos de tres minutos. Haz uno en silencio y otro con la pista estéreo a volumen bajo. Detén el audio si incomoda.','Si resolviste tres ejercicios en ambos, revisa cuántos explicaste bien. Una sola comparación no demuestra que el sonido mejore tu rendimiento.','Registra aciertos, interrupciones y comodidad. ¿Qué condición prefieres para tu próxima sesión?'],
- ['Una decisión al cerrar','Acertaste cuatro de cinco ejercicios, pero en dos elegiste por intuición. El total no distingue aciertos seguros de conjeturas.','Separa los aciertos explicados, los aciertos sin explicación y los errores. Selecciona un solo procedimiento para volver a probar.','Cuatro aciertos menos dos elegidos al azar dejan dos explicados. Revisa primero el error y luego una de las dos dudas, sin mirar la solución.','Escribe qué dejarías de hacer y qué practicarías en los primeros diez minutos de mañana.']];
- lessons.forEach((v,i)=>b.lesson(v,i+1));
- const sheets=[
- ['Plan de sesión','Fecha, tiempo disponible y tema elegido.','¿Qué tarea resolveré sin ayuda?','Distribución: recordar, resolver, verificar.','Evidencia de cierre y siguiente acción.'],
- ['Explicación sin apuntes','Concepto que quiero explicar y a quién.','Mi explicación en tres frases, sin copiar definiciones.','Ejemplo de aplicación y contraejemplo.','¿En qué paso dudé? Nueva explicación después de consultar.'],
- ['Calendario de repaso','Problema inicial y respuesta que quiero justificar.','Primer repaso: fecha, resultado sin guía y obstáculo.','Segundo repaso: cambia un dato y comprueba la solución.','Tercer repaso: transfiere el procedimiento a un caso distinto.'],
- ['Registro de errores','Ejercicio, opción elegida y razón de mi elección.','Evidencia que contradice mi respuesta.','Procedimiento corregido y comprobación.','Nueva prueba, fecha y resultado sin pistas.']];
- sheets.forEach(([title,...rows],i)=>b.sheet(title,'PLANTILLA 0'+(i+1)+'   /   Fotocopia esta página para tu próxima sesión.',rows));return b.finish()
-}
-export function buildNsdrProtocolPdf(){
- const b=new Book('CUADERNO 03','Llegar con calma','Una guía de organización para el examen. Incluye una pista instrumental de cuatro minutos, sin voz.',[
- 'Prepara el traslado y los documentos. Verifica las indicaciones de tu convocatoria y tu pase.',
- 'Ensaya las cuatro situaciones de las páginas 4 a 7. Elige una respuesta concreta para cada una.',
- 'Recorta la tarjeta para practicar en casa. No introduzcas materiales no autorizados al examen.'],10);
- const rows=[
- ['La noche anterior','La sede aparece en dos mensajes con direcciones diferentes. Antes de calcular tu salida, necesitas distinguir cuál corresponde a tu aplicación.','Consulta tu pase y la comunicación vigente de la institución. Verifica sede, horario, identificación y materiales permitidos. Si hay conflicto, pide aclaración.','Si el mapa señala una entrada distinta del pase, marca la entrada del pase y confirma con la institución. No decidas solo por una captura reenviada.','Escribe el nombre de la sede, el acceso que usarás y la fuente en que lo confirmaste.'],
- ['Calcula tu salida','Este es un ejemplo de planeación, no un horario oficial. Quieres llegar a las 8:00. El traslado toma 35 minutos y dejas 15 de margen.','Resta al objetivo el tiempo de traslado y el margen. Incluye el recorrido a pie entre la llegada del transporte y el acceso al edificio.','8:00 menos 35 minutos son las 7:25. Con 15 minutos de margen, la salida es a las 7:10. Deja preparada una alternativa de transporte.','Sustituye los tiempos por los de tu ruta. ¿Qué harás si el primer transporte no pasa?'],
- ['Si no entiendes la pregunta','Lees una vez y todas las opciones parecen correctas. Antes de elegir, vuelve al verbo que define la tarea.','Identifica si te piden localizar, inferir o calcular. Di en tus palabras qué tendría que contener una respuesta suficiente.','«¿Qué se deduce?» pide una conclusión apoyada por el texto. Una frase verdadera sobre el tema puede ser incorrecta si no se desprende del pasaje.','Elige un enunciado de práctica y reescríbelo como una instrucción de una sola línea.'],
- ['Si te falta tiempo','En un ensayo quedan 12 minutos para seis ejercicios. Un problema difícil ya consumió más tiempo que los anteriores.','Estima el tiempo medio restante. Si el formato permite volver, señala el ejercicio y avanza. Si no, aplica las instrucciones de esa sección.','12 minutos entre seis dan dos minutos de referencia por ejercicio. Si reservas tres para revisar, quedan nueve: un minuto y medio para cada uno.','Ensaya otra distribución con ocho preguntas y 16 minutos. Anota cuánto guardarías para revisar.'],
- ['Si un error te distrae','Acabas de notar un error en una pregunta anterior. Sigues pensando en ella mientras intentas leer la siguiente.','Si está permitido, anota el número para revisarlo. Descansa la vista unos segundos, respira sin forzar y vuelve a la primera frase del problema actual.','«La 12 queda para revisión. Ahora la 13 me pide comparar dos cantidades». Nombrar la tarea te permite retomarla sin resolver ambas a la vez.','Escribe una frase breve que te ayude a retomar la pregunta actual.'],
- ['Si surge un problema externo','El equipo deja de responder o no se ve una parte del enunciado. Seguir adivinando no soluciona la falta de información.','Avisa al personal responsable siguiendo las reglas de la sede. Explica qué observas sin compartir preguntas, fotografiar material o intervenir el equipo.','«No puedo ver la parte inferior de la pantalla. ¿Me indica cómo proceder?». La petición describe el problema y deja la decisión al aplicador.','Describe cómo pedirías ayuda si faltara una hoja o el espacio de respuesta fuera ilegible.'],
- ['Cuatro minutos en casa','El archivo WAV no contiene instrucciones habladas. Puedes practicar en silencio o usarlo a volumen cómodo antes del examen.','Primer minuto: apoya los pies. Segundo: respira con naturalidad, sin retener el aire. Tercero: nombra una tarea. Cuarto: abre un ejercicio y comienza.','Una tarea concreta sería «leer la pregunta y localizar la unidad solicitada». Si la práctica incomoda, interrúmpela. No la hagas al conducir.','¿Qué paso te resultó útil? Esta práctica educativa no sustituye atención profesional.']];
- rows.forEach((v,i)=>b.lesson(v,i+1));
- b.sheet('Mi plan para el día del examen','Completa con tus datos. Evita anotar números de identificación o contraseñas.',[
- 'Sede, acceso y hora que figuran en mi pase.','Tiempo de traslado, margen y alternativa.','Documentación y materiales expresamente permitidos.','Si tengo una dificultad, ¿a quién debo acudir y qué voy a decir?']);
- b.page('Tarjeta de 60 segundos','Recorta por el borde exterior. Para ensayar en casa, no para introducir en el examen.');
- b.d.setDrawColor(blue);b.d.setLineDashPattern([2,2],0);b.d.rect(19,65,172,100);b.d.setLineDashPattern([],0);
- b.d.addImage(brand,'PNG',27,73,32,32*64/330,'pra');b.text('PAUSA DE PRÁCTICA',123,79,10,blue,true);
- ['00 a 15 s   /   Apoya los pies y suelta los hombros.','15 a 30 s   /   Respira a tu ritmo, sin forzar.','30 a 45 s   /   Vuelve a leer qué te piden.','45 a 60 s   /   Elige el primer paso y comienza.'].forEach((s,i)=>b.text(s,27,99+i*16,12,ink,true));
- b.note(185,'SI LA PAUSA NO AYUDA','No necesitas repetirla. Si te sientes mal, avisa a la persona responsable. En un ensayo, detente y decide si conviene continuar más tarde.');
- b.text('Mi primer paso al volver a la tarea:',19,243,11,blue,true);b.line(259);return b.finish()
-}
+
+  for (const area of areas) {
+    pdf.addPageBreak();
+    const items = EXANI_50_BANK.filter((q) => q.area === area);
+    pdf.addChapterBanner('Parte I · Cuadernillo de Examen Limpio', `${area} (${items.length} Reactivos)`, C_GOLD);
+    pdf.addCalloutBox(`Estrategia de Seccion - ${area}`, areaIntroTip[area], 'blue');
+    for (const q of items) {
+      pdf.addCleanExamQuestion(q);
+    }
+  }
+
+  // PART II-A: PRINTABLE BUBBLE SHEET (1-50)
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Parte II · Hoja de Respuestas', 'Hoja Optica de Burbujas Imprimible (Reactivos 1 al 50)', C_GOLD);
+  pdf.addParagraph(
+    'Instrucciones de simulacro real: Utiliza lapiz del numero 2 o 2 1/2. Marca el tiempo exacto de inicio y fin antes de verificar la clave en la siguiente pagina.'
+  );
+  pdf.addWorksheetBox('Datos del Simulacro (Llena antes de empezar)', 'Nombre: _________________________  |  Hora Inicio: _____  |  Hora Fin: _____  |  Meta: ___ / 50', 22, 0);
+  pdf.addBubbleSheet50();
+  pdf.addCalloutBox(
+    'Autochequeo Post-Simulacro',
+    'Antes de ver la tabla clave de la pagina siguiente, encierra en un circulo en tu hoja los numeros donde adivinaste por falta de tiempo: esos temas tambien cuentan como prioridad de repaso aunque los aciertes por suerte.',
+    'gold'
+  );
+
+  // PART II-B: QUICK ANSWER KEY GRID (1-50) + SELF-DIAGNOSIS TABLE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Parte II · Autoevaluacion Inmediata', 'Tabla Clave Rapida (1 - 50) y Semaforo por Area', C_GOLD);
+  pdf.addParagraph('Califica tus 50 respuestas en segundos antes de estudiar el solucionario completo paso a paso.');
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const keyRows: string[][] = [];
+  for (let rowIdx = 0; rowIdx < 10; rowIdx++) {
+    const cells: string[] = [];
+    for (let colIdx = 0; colIdx < 5; colIdx++) {
+      const qIdx = colIdx * 10 + rowIdx;
+      const q = EXANI_50_BANK[qIdx];
+      if (q) {
+        cells.push(`${String(q.number).padStart(2, '0')} -> ${letters[q.correctIndex]} (${q.difficulty[0]})`);
+      } else {
+        cells.push('');
+      }
+    }
+    keyRows.push(cells);
+  }
+  pdf.addTable(
+    ['Bloque 1-10', 'Bloque 11-20', 'Bloque 21-30', 'Bloque 31-40', 'Bloque 41-50'],
+    keyRows,
+    [35.2, 35.2, 35.2, 35.2, 35.2]
+  );
+
+  pdf.addSubheading('Calcula Tu Semaforo por Area Troncal');
+  pdf.addTable(
+    ['Area Evaluada', 'Tus Aciertos', 'Rojo (<60%)', 'Amarillo (60-79%)', 'Verde (>=80%)'],
+    [
+      ['1. Comprension Lectora (1-13)', '____ / 13', '0 a 7 aciertos', '8 a 10 aciertos', '11 a 13 aciertos'],
+      ['2. Pensamiento Matematico (14-26)', '____ / 13', '0 a 7 aciertos', '8 a 10 aciertos', '11 a 13 aciertos'],
+      ['3. Pensamiento Analitico (27-38)', '____ / 12', '0 a 6 aciertos', '7 a 9 aciertos', '10 a 12 aciertos'],
+      ['4. Estructura de la Lengua (39-50)', '____ / 12', '0 a 6 aciertos', '7 a 9 aciertos', '10 a 12 aciertos'],
+    ],
+    [54, 24, 32, 33, 33]
+  );
+
+  // PART III: COMPLETE 50 EXPLAINED SOLUTIONS
+  const areaReviewTips: Record<ExaniArea, string> = {
+    'Comprensión Lectora': 'Revisa en cada fallo si elegiste una opcion extrema o si ignoraste un conector de contraste ("sin embargo", "no obstante").',
+    'Pensamiento Matemático': 'Verifica si tu error fue de planteamiento (traducir enunciado) o de aritmetica rapida (signos/porcentajes).',
+    'Pensamiento Analítico': 'En patrones numericos comprueba siempre diferencias consecutivas o series intercaladas en pares/impares.',
+    'Estructura de la Lengua': 'Anota en tu bitacora cada par diacritico o vicio sintactico nuevo para repasarlo en Dia 1 y Dia 3.',
+  };
+
+  for (const area of areas) {
+    pdf.addPageBreak();
+    const items = EXANI_50_BANK.filter((q) => q.area === area);
+    pdf.addChapterBanner('Parte III · Solucionario Comentado', `Explicaciones Paso a Paso: ${area}`, C_EMERALD);
+    pdf.addCalloutBox(`Como Auditar Tus Errores en ${area}`, areaReviewTips[area], 'emerald');
+    for (const q of items) {
+      pdf.addSolvedQuestionCard(q);
+    }
+  }
+
+  // FINAL CLOSING: 4-DRILL LOG + SCORE-BASED ACTION PLAN + 8-ROW ERROR AUDIT
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Cierre Estrategico', 'Bitacora de Simulacros UAA y Plan Segun Tu Semaforo', C_GOLD);
+  pdf.addTable(
+    ['Intento', 'Fecha', 'Lectura /13', 'Matem. /13', 'Analit. /12', 'Lengua /12', 'CENEVAL Est.'],
+    [
+      ['Simulacro 1', `___/___/${cycle.currentYearShort}`, '', '', '', '', ''],
+      ['Simulacro 2', `___/___/${cycle.currentYearShort}`, '', '', '', '', ''],
+      ['Simulacro 3', `___/___/${cycle.currentYearShort}`, '', '', '', '', ''],
+      ['Simulacro 4', `___/___/${cycle.currentYearShort}`, '', '', '', '', ''],
+    ],
+    [28, 25, 24, 24, 24, 24, 27]
+  );
+
+  pdf.addSubheading('Que Hacer Despues de Calificar (Plan Exacto por Resultado)');
+  pdf.addTable(
+    ['Tu Puntaje Total', 'Diagnostico', 'Siguiente Paso Inmediato'],
+    [
+      ['< 30 / 50 (<1,060)', 'Base en construccion', 'Pausa nuevos examenes por 5 dias. Usa Metodo Feynman + Formulario Maestro sobre tus 2 areas Rojas.'],
+      ['30 - 38 / 50 (1,060-1,160)', 'Nivel competitivo', 'Ataca los 8 reactivos mas tardados en ciclos 90/20 + aplica Regla 45-75-15 para ganar 10 min extra.'],
+      ['39 - 50 / 50 (1,168+)', 'Zona Top UAA', 'Manten precision con repaso espaciado y enfocate en control emocional NSDR para no regalar errores.'],
+    ],
+    [38, 36, 102]
+  );
+
+  pdf.addWorksheetBox(
+    'Auditoria de Errores Recurrentes (Los 6 distractores donde NO volvere a caer)',
+    'Anota: # Reactivo  |  Tema  |  Regla exacta que garantiza responder bien la proxima vez:',
+    68,
+    5
+  );
+
+  pdf.finalizeHeadersAndFooters();
+  return pdf.doc;
+};
+
+// =========================================================================
+// 4. PACK 3: GUIA PARA LLEGAR CON CALMA AL EXAMEN ($79 MXN) -> 10 paginas
+// =========================================================================
+export const buildNsdrProtocolPdf = (): jsPDF => {
+  const cycle = getUaaCycleContext();
+  const pdf = new LuxuryEditorialPdf(`PACK 03 - GUIA PARA LLEGAR CON CALMA AL EXAMEN ${cycle.targetAdmissionYear}`);
+  pdf.addLuxuryCover({
+    badge: `Pack 03 · ${cycle.editionMonthYear} · Audio WAV Alpha->Theta + Manual 10 Pags`,
+    title: 'Guía para llegar con calma al examen',
+    subtitle: 'Regulacion vagal rapida en 10 minutos, curva Yerkes-Dodson, 3 diagramas de respiracion tactica, 4 rescates reales en aula, nutricion 72h y tarjeta de bolsillo.',
+    edition: 'Contenido Completo del Manual Clinico (10 Paginas)',
+    accentColor: [167, 139, 250],
+    tocItems: [
+      { code: '01', title: 'Neurofisiologia del Bloqueo y Curva Yerkes-Dodson', detail: 'Por que ocurre la mente en blanco y como volver a la zona optima de flujo' },
+      { code: '02', title: 'Guion NSDR Paso a Paso + Caso Despertar a las 3:00 AM', detail: 'Sincronizado con audio .wav Alpha->Theta + texto de escaneo corporal' },
+      { code: '03', title: '3 Respiraciones Tacticas + 4 Rescates Reales en Aula', detail: 'Diagramas 4-7-8, Caja 4-4-4-4 y Suspiro Fisiologico Doble ante crisis' },
+      { code: '04', title: 'Nutricion 72h UAA, Reencuadre Cognitivo y Tarjeta Recortable', detail: 'Desayuno estable, checklist imprimible, bitacora 7 sesiones y tarjeta 60s' },
+    ],
+    footerNote: 'Escucha Audio-Calma-Examen-MiguelNeftali.wav la noche anterior y 30 minutos antes de salir rumbo al examen UAA.',
+  });
+
+  // PAGE 2: MODULO 01 - YERKES-DODSON CURVE + AUTONOMIC TABLE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 01', 'Cortisol vs. Freno Vagal: La Ciencia de la Mente en Blanco', C_VIOLET);
+  pdf.addParagraph(
+    'Cuando tu cerebro interpreta el examen EXANI-II como amenaza de supervivencia, la amigdala libera adrenalina y cortisol. Eso estrecha el flujo sanguineo hacia la corteza prefrontal (la zona encargada de algebra y comprension lectora), produciendo el famoso bloqueo o "mente en blanco".'
+  );
+
+  // Vector Yerkes-Dodson Inverted-U Curve
+  pdf.ensureSpace(64);
+  const ykY = pdf.y + 2;
+  pdf.doc.setFillColor(255, 255, 255);
+  pdf.doc.setDrawColor(...C_BORDER);
+  pdf.doc.roundedRect(pdf.margin, ykY, pdf.maxWidth, 56, 2.5, 2.5, 'FD');
+
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setFontSize(9);
+  pdf.doc.setTextColor(...C_SLATE_900);
+  pdf.doc.text('CURVA YERKES-DODSON: ACTIVACION EMOCIONAL VS. RENDIMIENTO EN EL EXANI-II', pdf.margin + 5, ykY + 7);
+
+  const ux = pdf.margin + 18;
+  const uy = ykY + 13;
+  const uw = 148;
+  const uh = 30;
+  pdf.doc.setDrawColor(...C_SLATE_500);
+  pdf.doc.setLineWidth(0.35);
+  pdf.doc.line(ux, uy, ux, uy + uh);
+  pdf.doc.line(ux, uy + uh, ux + uw, uy + uh);
+
+  // Shaded sweet spot band
+  pdf.doc.setFillColor(...C_EMERALD_BG);
+  pdf.doc.rect(ux + 46, uy + 2, 56, uh - 2, 'F');
+
+  // Inverted U curve polyline
+  pdf.doc.setDrawColor(...C_VIOLET);
+  pdf.doc.setLineWidth(1.1);
+  const curvePts: Array<[number, number]> = [
+    [ux + 4, uy + 27],
+    [ux + 25, uy + 17],
+    [ux + 50, uy + 6],
+    [ux + 74, uy + 3],
+    [ux + 98, uy + 6],
+    [ux + 123, uy + 18],
+    [ux + 144, uy + 28],
+  ];
+  for (let i = 0; i < curvePts.length - 1; i++) {
+    pdf.doc.line(curvePts[i][0], curvePts[i][1], curvePts[i + 1][0], curvePts[i + 1][1]);
+  }
+  pdf.doc.setFillColor(...C_EMERALD);
+  pdf.doc.circle(ux + 74, uy + 3, 1.8, 'F');
+
+  pdf.doc.setFontSize(7.6);
+  pdf.doc.setTextColor(...C_SLATE_500);
+  pdf.doc.text('Baja alerta (Sueno)', ux + 4, uy + uh + 5);
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setTextColor(...C_EMERALD);
+  pdf.doc.text('ZONA OPTIMA DE FLUJO UAA', ux + 54, uy + uh + 5);
+  pdf.doc.setTextColor(185, 28, 28);
+  pdf.doc.text('Panico / Mente en blanco', ux + 112, uy + uh + 5);
+  pdf.y = ykY + 61;
+
+  pdf.addTable(
+    ['Estado Autonomico', 'Senales Fisicas Claras', 'Efecto en Examen', 'Intervencion Inmediata'],
+    [
+      ['Alerta Optima (Verde)', 'Respiracion nasal lenta, manos tibias', 'Lectura agil, calculo exacto', 'Mantener ritmo 45-75-15 sin acelerar'],
+      ['Sobreactivacion (Roja)', 'Taquicardia, sudor, leer 3x sin entender', 'Error impulsivo o bloqueo', '2 Suspiros Fisiologicos + Caja 4-4-4-4'],
+      ['Insomnio Pre-Examen', 'Rumiacion mental ("y si no entro?")', 'Fatiga en ultima hora UAA', 'Audio NSDR 10 min en cama sin pantalla'],
+    ],
+    [38, 46, 42, 50]
+  );
+
+  // PAGE 3: MODULO 02 - NSDR TIMELINE + FULL BODY SCAN SCRIPT + 3AM CASE
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 02', 'Guion Completo NSDR (Sincronizado con Audio .wav 10 Min)', C_VIOLET);
+  pdf.addTable(
+    ['Minuto', 'Fase del Audio', 'Instruccion Exacta para tu Cuerpo y Mente'],
+    [
+      ['0:00 - 2:00', 'Aterrizaje Sensorial', 'Acuestate o sientate con espalda apoyada. Audifonos puestos, ojos cerrados, mandibula separada.'],
+      ['2:00 - 4:30', 'Freno Vagal 4-7-8', '4 ciclos guiados: inhala 4s por nariz, reten 7s suave, exhala muy lento en 8s desinflando abdomen.'],
+      ['4:30 - 8:30', 'Escaneo Descendente', 'Lleva la atencion como un foco calido desde coronilla -> cejas -> hombros -> manos -> piernas.'],
+      ['8:30 - 10:00', 'Retorno Lucido', '3 respiraciones normales profundas, mueve dedos, abre ojos sin mirar el celular durante 5 min.'],
+    ],
+    [28, 40, 108]
+  );
+
+  pdf.addCalloutBox(
+    'Guion Textual Completo (Por si Necesitas Practicarlo Sin Audifonos)',
+    '"Nota el peso de tu cabeza contra el respaldo o la almohada. Al exhalar, deja caer los hombros 2 centimetros lejos de las orejas. Relaja la lengua en el paladar y el entrecejo. Recorre mentalmente frente, mejillas, cuello, pecho, estomago, muslos y plantas de los pies diciendo en silencio: suelto tension aqui. No necesitas dormirte; solo descansar profundamente despierto."',
+    'violet'
+  );
+
+  pdf.addCalloutBox(
+    'Caso Real Resuelto: Que Hacer Si Te Despiertas a las 3:00 AM Antes del Examen',
+    'ERROR FATAL: Mirar la hora en el celular y calcular "solo me quedan 3 horas para dormir" (dispara adrenalina).\nSOLUCION NSDR: NO enciendas el telefono ni prendas luces fuertes. Da vuelta al reloj, haz 3 Suspiros Fisiologicos Dobles y recorre el Escaneo Descendente 4-7-8. Incluso el descanso NSDR sin sueno profundo recupera hasta el 70% de tu funcion prefrontal.',
+    'emerald'
+  );
+
+  // PAGE 4: MODULO 03 - 3 TACTICAL BREATHING DIAGRAMS
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 03', '3 Herramientas Visuales de Respiracion Tactica', C_EMERALD);
+  pdf.addParagraph('Cada tecnica tiene un uso especifico. Entrenalas al menos 4 dias antes del examen para que en el aula funcionen de manera automatica:');
+
+  pdf.ensureSpace(78);
+  const by = pdf.y + 2;
+  // Panel 1: 4-7-8
+  pdf.doc.setFillColor(255, 255, 255);
+  pdf.doc.setDrawColor(...C_BORDER);
+  pdf.doc.roundedRect(pdf.margin, by, 56, 72, 2.5, 2.5, 'FD');
+  pdf.doc.setTextColor(...C_VIOLET);
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setFontSize(8.5);
+  pdf.doc.text('1. PROTOCOLO 4-7-8', pdf.margin + 4, by + 7);
+  pdf.doc.setDrawColor(...C_VIOLET);
+  pdf.doc.setLineWidth(1.1);
+  pdf.doc.circle(pdf.margin + 28, by + 29, 13, 'S');
+  pdf.doc.setFillColor(...C_VIOLET_BG);
+  pdf.doc.circle(pdf.margin + 28, by + 29, 9, 'F');
+  pdf.doc.setTextColor(...C_SLATE_900);
+  pdf.doc.setFontSize(9.5);
+  pdf.doc.text('4-7-8', pdf.margin + 23.5, by + 30.2);
+  pdf.doc.setFont('helvetica', 'normal');
+  pdf.doc.setFontSize(7.5);
+  pdf.doc.setTextColor(...C_SLATE_700);
+  pdf.doc.text('Inhala 4s | Sosten 7s', pdf.margin + 4, by + 51);
+  pdf.doc.text('Exhala lento 8s (x4)', pdf.margin + 4, by + 56);
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setTextColor(...C_VIOLET);
+  pdf.doc.text('Uso: Noche previa', pdf.margin + 4, by + 65);
+
+  // Panel 2: Box 4-4-4-4
+  const px2 = pdf.margin + 60;
+  pdf.doc.setFillColor(255, 255, 255);
+  pdf.doc.setDrawColor(...C_BORDER);
+  pdf.doc.roundedRect(px2, by, 56, 72, 2.5, 2.5, 'FD');
+  pdf.doc.setTextColor(...C_EMERALD);
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setFontSize(8.5);
+  pdf.doc.text('2. CAJA TACTICA 4x4', px2 + 4, by + 7);
+  pdf.doc.setDrawColor(...C_EMERALD);
+  pdf.doc.setLineWidth(1.1);
+  pdf.doc.rect(px2 + 16, by + 18, 24, 22, 'S');
+  pdf.doc.setFontSize(9.5);
+  pdf.doc.text('4x4', px2 + 24.5, by + 30.2);
+  pdf.doc.setFont('helvetica', 'normal');
+  pdf.doc.setFontSize(7.5);
+  pdf.doc.setTextColor(...C_SLATE_700);
+  pdf.doc.text('Inhala 4s / Sosten 4s', px2 + 4, by + 51);
+  pdf.doc.text('Exhala 4s / Pausa 4s', px2 + 4, by + 56);
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setTextColor(...C_EMERALD);
+  pdf.doc.text('Uso: En pleno examen', px2 + 4, by + 65);
+
+  // Panel 3: Double Physiological Sigh
+  const px3 = pdf.margin + 120;
+  pdf.doc.setFillColor(255, 255, 255);
+  pdf.doc.setDrawColor(...C_BORDER);
+  pdf.doc.roundedRect(px3, by, 56, 72, 2.5, 2.5, 'FD');
+  pdf.doc.setTextColor(...C_BLUE);
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setFontSize(8.5);
+  pdf.doc.text('3. SUSPIRO DOBLE', px3 + 4, by + 7);
+  pdf.doc.setFillColor(...C_BLUE_BG);
+  pdf.doc.roundedRect(px3 + 7, by + 18, 42, 22, 2, 2, 'F');
+  pdf.doc.setTextColor(...C_BLUE);
+  pdf.doc.setFontSize(8.2);
+  pdf.doc.text('2 Inh. + 1 Exh. Larga', px3 + 11, by + 30.2);
+  pdf.doc.setFont('helvetica', 'normal');
+  pdf.doc.setFontSize(7.5);
+  pdf.doc.setTextColor(...C_SLATE_700);
+  pdf.doc.text('Inhala nariz + mini sorbo', px3 + 4, by + 51);
+  pdf.doc.text('Exhala suave por boca', px3 + 4, by + 56);
+  pdf.doc.setFont('helvetica', 'bold');
+  pdf.doc.setTextColor(...C_BLUE);
+  pdf.doc.text('Uso: Panico en 30 seg', px3 + 4, by + 65);
+  pdf.y = by + 78;
+
+  pdf.addCalloutBox(
+    'Por que el Suspiro Fisiologico Doble Detiene el Panico en 30 Segundos',
+    'Descubierto en neurobiologia de Stanford: la segunda micro-inhalacion reabre los alveolos pulmonares colapsados, expulsando CO2 rapido en la exhalacion larga y enviando una senal directa al corazon para frenar las pulsaciones de inmediato.',
+    'blue'
+  );
+
+  // PAGE 5: MODULO 04 - 4 CLASSROOM RESCUE SCENARIOS
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 04', 'Manual de Rescate en el Aula: 4 Crisis Reales Resueltas', C_GOLD);
+  pdf.addParagraph('Si ocurre cualquiera de estas situaciones dentro del salon UAA, aplica el protocolo exacto sin improvisar:');
+  pdf.addTable(
+    ['Crisis en Pleno Examen', 'Que NO Debes Hacer', 'Protocolo Exacto de Rescate (60-75 seg)'],
+    [
+      [
+        '1. Mente en blanco en matematicas (#14)',
+        'Quedarte mirando el mismo numero 4 minutos frustrandote.',
+        'Suelta lapiz, haz 2 Suspiros Dobles mirando el escritorio, marca (*) en margen y salta a una pregunta mas accesible para recuperar confianza.',
+      ],
+      [
+        '2. Lees el parrafo 3 veces sin entender nada',
+        'Seguir forzando los ojos desde la primera palabra.',
+        'Cierra ojos 15s, haz 1 ciclo Caja 4x4, lee PRIMERO la pregunta para darle un objetivo concreto al cerebro y luego busca la idea.',
+      ],
+      [
+        '3. Quedan 15 min y te faltan 14 reactivos',
+        'Acelerar sin leer opciones y llenar al azar por miedo.',
+        'Activa modo cirujano: 45s maximo por pregunta. Descarta 2 opciones absurdas, elige la mas coherente/matizada y avanza sin dudar.',
+      ],
+      [
+        '4. El de al lado entrega y se sale antes',
+        'Pensar "todos son mas listos que yo" y apurarte.',
+        'El tiempo no da puntos extra. Muchas entregas tempranas son rendicion o prisa descuidada. Tu examen es solo tu contra el cronometro.',
+      ],
+    ],
+    [40, 44, 92]
+  );
+
+  // PAGE 6: MODULO 05 - 72H NUTRITION, HYDRATION & CAFFEINE PROTOCOL
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 05', 'Protocolo 72h Pre-UAA: Nutricion Glucemica, Agua y Cafeina', C_EMERALD);
+  pdf.addParagraph(
+    'El cerebro consume ~20% de toda tu energia corporal. Un desayuno con exceso de azucar o cafe en ayunas provoca un pico energetico seguido de hipoglucemia reactiva justo a mitad de Pensamiento Matematico (fatiga, temblor y confusion mental).'
+  );
+  pdf.addTwoColumnCompareCard({
+    leftTitle: 'Desayuno de Riesgo (Provoca Bajon a las 2h)',
+    leftTone: 'red',
+    leftItems: [
+      'Pan dulce, cereal azucarado o jugo embotellado en ayunas.',
+      'Cafe doble muy cargado si no acostumbras tomarlo.',
+      'Llegar sin desayunar "por los nervios" (baja memoria).',
+    ],
+    rightTitle: 'Desayuno Cognitivo Estable UAA (Ejemplos)',
+    rightTone: 'emerald',
+    rightItems: [
+      '2 huevos revueltos/tortilla o queso panela + 1 tortilla o pan integral + 1/2 aguacate.',
+      'Yogur griego natural sin azucar + nueces/almendras + avena cocida.',
+      'Hidratacion: 350 ml agua antes de salir; sorbos pequenos en aula.',
+    ],
+  });
+
+  pdf.addTable(
+    ['Ventana de Tiempo', 'Protocolo de Sueno, Estudio y Estimulantes'],
+    [
+      ['72h antes (Jueves)', 'Ultimo repaso fuerte de Bitacora de Errores. Cero cafeina despues de las 14:00 hrs.'],
+      ['48h antes (Viernes)', 'Haz un mini-simulacro matutino a la misma hora de tu cita UAA para sincronizar reloj biologico.'],
+      ['24h antes (Sabado)', 'Cierra guias a las 19:00 hrs! Prepara mochila, pase, ID y lapices. Audio NSDR 10 min antes de dormir.'],
+      ['Dia del Examen', 'Despierta 2.5h antes, desayuno estable, cero redes sociales en la fila y Audio NSDR o 4x4 en camino.'],
+    ],
+    [42, 134]
+  );
+
+  // PAGE 7: MODULO 06 - COGNITIVE REPROGRAMMING
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Modulo 06', 'Reprogramacion Cognitiva (Desarme de Pensamientos Catastroficos)', C_VIOLET);
+  pdf.addParagraph('La ansiedad crece cuando confundimos una preocupacion con un hecho futuro inevitable. Usa esta tabla para responder con evidencia cada pensamiento intrusivo:');
+  pdf.addTable(
+    ['Pensamiento Intrusivo Común', 'Distorsion Cognitiva', 'Reencuadre Basado en Evidencia (Repetir y Actuar)'],
+    [
+      ['"Si fallo una pregunta ya reprobe el examen"', 'Catastrofismo todo-o-nada', 'Puedo fallar incluso 8 a 10 reactivos y seguir dentro del rango top UAA. Avanzo al siguiente.'],
+      ['"Soy malo en matematicas desde siempre"', 'Etiqueta fija', 'No soy malo; simplemente tenia 4 temas sin Metodo Feynman. Cada error corregido suma puntos.'],
+      ['"Todos en el salon saben mas que yo"', 'Lectura de mente', 'La mayoria siente exactamente los mismos nervios. Mi estrategia 45-75-15 y calma son mi ventaja.'],
+      ['"Me late fuerte el corazon, algo anda mal"', 'Interpretacion de amenaza', 'Es adrenalina normal de alerta. 2 Suspiros Dobles la canalizan en energia enfocada en 30 seg.'],
+    ],
+    [48, 38, 90]
+  );
+
+  // PAGE 8: PRINTABLE 01 - 72H UAA CHECKLIST
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Plantilla Imprimible 01', 'Checklist Logistico y Mental 72 Horas UAA', C_GOLD);
+  pdf.addParagraph('Marca cada casilla con anticipacion para eliminar imprevistos logisticos (la principal fuente evitable de panico el dia del examen):');
+  pdf.addBullet('Documentos: Pase de ingreso impreso sin dobleces + Identificacion oficial vigente (INE / Pasaporte / Credencial escolar aceptada UAA).', true);
+  pdf.addBullet('Material permitido: 2 o 3 lapices No. 2 o 2 1/2 con punta lista, goma blanca suave de migajon y sacapuntas limpio.', true);
+  pdf.addBullet('Logistica: Sede UAA, edificio, numero de aula y ruta comprobada con 35 minutos de colchon ante trafico.', true);
+  pdf.addBullet('Vestimenta en capas: Sudadera/chamarra comoda (muchas aulas UAA tienen aire acondicionado frio o calor).', true);
+  pdf.addBullet('Noche previa: Mochila lista a las 20:00 hrs; telefono en silencio; Audio NSDR 10 minutos con luces bajas.', true);
+  pdf.addBullet('Manana del examen: Desayuno proteina + grasa saludable; botella de agua; cero conversaciones ansiosas en la entrada.', true);
+  pdf.addWorksheetBox(
+    `Datos Logisticos Exactos de Mi Examen ${cycle.shortCycleTag}`,
+    'Campus / Edificio / Aula: ______________________ | Hora cita: _____ | Salir de casa a las: _____',
+    34,
+    2
+  );
+
+  // PAGE 9: PRINTABLE 02 - 7-SESSION PRE-SIMULACRO LOG
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Plantilla Imprimible 02', 'Bitacora de Regulacion Pre-Simulacro (7 Sesiones + Dia UAA)', C_VIOLET);
+  pdf.addParagraph('Registra tu ansiedad percibida (1 = calma total, 10 = bloqueo) antes y despues de usar el Protocolo NSDR:');
+  pdf.addTable(
+    ['Sesion / Fecha', 'Ans. Antes (1-10)', 'Protocolo Aplicado', 'Ans. Despues (1-10)', 'Puntaje'],
+    [
+      ['Sesion 1: ___/___', '', 'Audio NSDR + 4-7-8', '', ''],
+      ['Sesion 2: ___/___', '', 'Audio NSDR + 4-7-8', '', ''],
+      ['Sesion 3: ___/___', '', 'Audio NSDR + Caja 4-4-4-4', '', ''],
+      ['Sesion 4: ___/___', '', 'Audio NSDR + Suspiro Doble', '', ''],
+      ['Sesion 5: ___/___', '', 'Audio NSDR + Caja 4-4-4-4', '', ''],
+      ['Sesion 6: ___/___', '', 'Audio NSDR + 4-7-8', '', ''],
+      ['Sesion 7: ___/___', '', 'NSDR Completo (10 min)', '', ''],
+      ['Dia Examen UAA', '', 'NSDR Manana + Caja en Aula', '', 'Meta UAA!'],
+    ],
+    [32, 34, 48, 36, 26]
+  );
+  pdf.addWorksheetBox(
+    'Nota de Calibracion Personal',
+    'Que tecnica me funciono mas rapido (4-7-8, Caja 4x4 o Suspiro Doble) y que ajuste hare el dia del examen:',
+    36,
+    2
+  );
+
+  // PAGE 10: PRINTABLE 03 - POCKET RESCUE CARD (CUTOUT)
+  pdf.addPageBreak();
+  pdf.addChapterBanner('Plantilla Imprimible 03', 'Tarjeta de Bolsillo "Protocolo de Emergencia 60 Segundos"', C_GOLD);
+  pdf.addParagraph('Recorta o fotografia esta tarjeta para repasarla justo antes de entrar al aula UAA (recuerda guardar tu telefono antes de ingresar):');
+  pdf.addPocketCardCutout(
+    `TARJETA DE RESCATE ${cycle.shortCycleTag} - MIGUEL LOPEZ`,
+    'Protocolo Silencioso en Pupitre (60 Segundos)',
+    [
+      '1. DETENTE Y SUELTA EL LAPIZ (5 seg): Separa mandibula, baja los hombros y mira un punto fijo del escritorio.',
+      '2. RESET PULMONAR (20 seg): Realiza 2 Suspiros Fisiologicos Dobles (inhala nariz + mini sorbo extra -> exhala largo y lento por boca).',
+      '3. ESTABILIZA RITMO (25 seg): 2 ciclos silenciosos de Caja 4x4 (Inhala 4s / Sosten 4s / Exhala 4s / Pausa 4s).',
+      '4. REGLA 75 SEGUNDOS (10 seg): Si el reactivo actual sigue trabado, marcalo (*) en margen y avanza a uno facil para recuperar ritmo.',
+      'AFIRMACION FINAL: "Cada acierto cuenta igual; controlo mi respiracion, controlo mi tiempo y ejecuto mi plan."',
+    ]
+  );
+  pdf.addCalloutBox(
+    'Cierre de Confianza',
+    'Tu mente en calma recupera informacion mucho mas rapido que una mente tensa. Confia en tus horas de preparacion, aplica tu respiracion tactica desde el primer minuto y da tu mejor rendimiento en la UAA.',
+    'violet'
+  );
+
+  pdf.finalizeHeadersAndFooters();
+  return pdf.doc;
+};
+
+// Export browser save helpers
+export const generateSampleKitPdf = () => {
+  const { targetAdmissionYear } = getUaaCycleContext();
+  buildSampleKitPdf().save(`Muestra-Gratuita-EXANI-II-UAA-${targetAdmissionYear}.pdf`);
+};
+
+export const generateNeuroKitPdf = () => {
+  const { targetAdmissionYear } = getUaaCycleContext();
+  buildNeuroKitPdf().save(`Kit-Neuro-Aprendizaje-UAA-${targetAdmissionYear}-MiguelLopez.pdf`);
+};
+
+export const generateReactivos50Pdf = (diagnosticReportText?: string | null) => {
+  const { targetAdmissionYear } = getUaaCycleContext();
+  buildReactivos50Pdf(diagnosticReportText).save(`Banco-50-Reactivos-EXANI-II-UAA-${targetAdmissionYear}.pdf`);
+};
+
+export const generateNsdrProtocolPdf = () => {
+  const { targetAdmissionYear } = getUaaCycleContext();
+  buildNsdrProtocolPdf().save(`Guia-para-llegar-con-calma-al-examen-UAA-${targetAdmissionYear}.pdf`);
+};
+
+export const generateFullKitPdf = generateReactivos50Pdf;
