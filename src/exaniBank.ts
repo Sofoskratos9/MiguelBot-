@@ -204,7 +204,7 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
     area: 'Comprensión Lectora',
     difficulty: 'Avanzado',
     question:
-      '¿Qué tipo de argumento emplea un texto cuando señala que «en tres universidades de distintos países, reducir el ruido en bibliotecas elevó 14% el puntaje de comprensión»?',
+      'Caso ficticio: «Tres bibliotecas compararon el desempeño de sus lectores antes y después de habilitar salas sin ruido. Las tres registraron más aciertos». ¿Qué tipo de argumento se presenta?',
     options: [
       'Argumento de autoridad religiosa.',
       'Argumento empírico basado en estudios comparados.',
@@ -213,7 +213,7 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
     ],
     correctIndex: 1,
     explanation:
-      'Presenta resultados observables y medibles provenientes de múltiples contextos institucionales.',
+      'El argumento compara observaciones en tres sedes. Por sí solo no demuestra que el silencio causara el cambio.',
   },
   {
     id: 'cl-12',
@@ -221,12 +221,12 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
     area: 'Comprensión Lectora',
     difficulty: 'Intermedio',
     question:
-      'En el texto: «El estudio activo exige esfuerzo inicial, por lo que muchos prefieren releer pasivamente; no obstante, la retención a 30 días se duplica con autoevaluación». La idea secundaria que explica por qué se evita el estudio activo es:',
+      'En el texto: «El estudio activo exige esfuerzo inicial, por lo que muchos prefieren releer pasivamente; no obstante, intentar responder sin apuntes permite reconocer qué falta por comprender». La idea secundaria que explica por qué se evita el estudio activo es:',
     options: [
-      'La autoevaluación duplica la retención a un mes.',
+      'Una prueba sustituye por completo el repaso.',
       'Muchos estudiantes evitan el esfuerzo cognitivo inicial.',
       'Releer pasivamente es superior en exámenes finales.',
-      'El estudio dura únicamente 30 días.',
+      'No hay tiempo para leer el material.',
     ],
     correctIndex: 1,
     explanation:
@@ -488,7 +488,7 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
     options: ['Ana', 'Carla', 'Diego', 'Beto'],
     correctIndex: 2,
     explanation:
-      'Posición 1: Beto. Diego no está junto a Beto ni Carla va después de Diego. Orden válido: Beto (1), Ana (2), Carla (3), Diego (4).',
+      'Beto ocupa el primer asiento. Ana no puede ocupar el cuarto y Carla necesita a Diego a su derecha. El único que puede estar al final es Diego.',
   },
   {
     id: 'pa-07',
@@ -679,13 +679,13 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
     question: '¿En cuál oración "sino" funciona correctamente como conjunción adversativa?',
     options: [
       'Sino estudias con estrategia, perderás tiempo valioso.',
-      'No memorices definiciones aisladas, sino comprende la estructura.',
+      'El obstáculo no fue el tiempo, sino la falta de un criterio.',
       'No sé sino vendrá hoy el asesor académico.',
       'El sino del estudiante depende de sino descansa bien.',
     ],
     correctIndex: 1,
     explanation:
-      '"Sino" junto contrapone dos elementos tras una negación ("No memorices..., sino comprende..."); "si no" separado introduce condición negativa.',
+      '"Sino" junto contrapone dos elementos tras una negación ("No fue el tiempo, sino la falta de un criterio"); "si no" separado introduce condición negativa.',
   },
   {
     id: 'el-09',
@@ -705,14 +705,14 @@ export const EXANI_50_BANK: ExaniQuestion[] = [
     difficulty: 'Intermedio',
     question: '¿Qué opción emplea adecuadamente los dos puntos?',
     options: [
-      'Tres áreas evalúa el examen: lectura, análisis y redacción.',
+      'Hoy practicamos tres habilidades: lectura, análisis y redacción.',
       'El examen evalúa: lectura, análisis y redacción.',
       'Mis materias favoritas son: matemáticas y física.',
       'Llegamos al auditorio y: comenzó el simulacro.',
     ],
     correctIndex: 0,
     explanation:
-      'Los dos puntos antes de una enumeración deben ir precedidos de un elemento catafórico o anticipador ("Tres áreas..."), nunca entre verbo y complemento directo.',
+      'Los dos puntos antes de una enumeración deben ir precedidos de un elemento catafórico o anticipador ("tres habilidades..."), nunca entre verbo y complemento directo.',
   },
   {
     id: 'el-11',

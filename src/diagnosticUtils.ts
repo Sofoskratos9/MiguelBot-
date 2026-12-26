@@ -255,11 +255,11 @@ export const getContextualChips = (
 };
 
 export const downloadReportAsText = (reportText: string) => {
-  const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+  const blob = new Blob(['PRAXOS  /  EDUCACIÓN\nEXANI-II · Informe de práctica personal\nNo equivale a una puntuación oficial.\n\n',reportText], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'Diagnostico-EXANI-II-MiguelBot.txt';
+  a.download = 'Praxos-EXANI-II-Resultados.txt';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

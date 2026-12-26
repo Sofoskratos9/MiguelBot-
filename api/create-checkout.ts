@@ -2,7 +2,7 @@ import { getServerCatalog, isValidProductId, type ProductId } from './_catalog.j
 import {
   getSafeOrigin,
   parseJsonBody,
-  type ApiRequest,
+  deliveryReady, type ApiRequest,
   type ApiResponse,
 } from './_security.js';
 
@@ -16,7 +16,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const body = parseJsonBody<{ provider?: string; productId?: string; email?: string }>(req);
   const provider = body.provider || 'stripe';
   const email = typeof body.email === 'string' ? body.email.trim() : '';
-  const productId: ProductId = isValidProductId(body.productId) ? body.productId : 'reactivos-pack';
+  if(!isValidProductId(body.productId))return res.status(400).json({error:'Elige un producto disponible.'});
+  if(!deliveryReady())return res.status(503).json({error:'La entrega no está disponible. No se realizó ningún cobro.'});
+  const productId:ProductId=body.productId;
 
   if (provider !== 'stripe') {
     return res.status(400).json({ error: 'Solo se admiten pagos mediante Stripe.' });

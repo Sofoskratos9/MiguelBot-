@@ -68,6 +68,7 @@ export const getKitProductName = (): string => {
   ).trim();
 };
 
+export const deliveryReady = ():boolean => Boolean(getSigningSecret());
 const getSigningSecret = (): string | null => {
   const explicit = (process.env.DOWNLOAD_TOKEN_SECRET || '').trim();
   if (explicit) return explicit;

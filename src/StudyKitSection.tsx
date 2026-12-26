@@ -62,29 +62,29 @@ const DEFAULT_PRODUCTS: ProductSpec[] = [
     name: 'Kit de Neuro-Aprendizaje',
     badge: 'PDF + Audio WAV',
     tagline:
-      'Guía visual extensa con diagramas ultradianos (90/20), 4 plantillas imprimibles Feynman/Repaso Espaciado, casos resueltos y audio binaural 40 Hz.',
+      'Planea una sesión, explica un concepto sin apuntes y comprueba lo aprendido con cuatro plantillas y ejemplos resueltos.',
     priceMxn: 99,
-    compareAtMxn: 299,
+    compareAtMxn: 0,
     ctaLabel: 'Pagar con Stripe y Descargar',
     deliverables: [
       'PDF Cuaderno Visual + 4 Plantillas + Casos Resueltos (14 págs.)',
-      'Audio Binaural 40 Hz Enfoque Profundo (.wav)',
-      'Reproductor Binaural Integrado Sin Límite',
+      'Pista estéreo opcional de 3 min, sin voz (.wav)',
+      'Reproductor integrado en la plataforma',
     ],
   },
   {
     id: 'reactivos-pack',
     name: 'Banco de 50 Reactivos EXANI-II',
     badge: `Edición ${initialCycle.targetAdmissionYear}`,
-    tagline: `50 preguntas originales estilo CENEVAL ${initialCycle.targetAdmissionYear} en formato examen imprimible + hoja óptica de burbujas + formulario maestro + solucionario completo.`,
+    tagline: `Práctica independiente ${initialCycle.targetAdmissionYear}. Incluye 50 ejercicios en cuatro áreas, hoja de respuestas, formulario y soluciones.`,
     priceMxn: 149,
-    compareAtMxn: 499,
+    compareAtMxn: 0,
     ctaLabel: 'Comprar Pack con Stripe',
     featured: true,
     deliverables: [
       'PDF Examen 50 Reactivos + Hoja Burbujas + Formulario + Solucionario (25 págs.)',
-      'Simulador Interactivo Completo (50 Preguntas por Área)',
-      'Diagnóstico Personal Integrado en tu Cuadernillo',
+      'Simulador por área, 50 preguntas en total',
+      'Hoja de análisis de errores y próxima práctica',
     ],
   },
   {
@@ -92,14 +92,14 @@ const DEFAULT_PRODUCTS: ProductSpec[] = [
     name: 'Guía para llegar con calma al examen',
     badge: 'Audio WAV + Guía PDF',
     tagline:
-      'Audio de calma y manual práctico con respiración guiada, 4 rescates en aula y tarjeta de bolsillo de 60 segundos para el día del examen.',
+      'Audio de calma y manual práctico con instrucciones escritas, cuatro situaciones de examen y tarjeta de bolsillo de 60 segundos para el día del examen.',
     priceMxn: 79,
-    compareAtMxn: 199,
+    compareAtMxn: 0,
     ctaLabel: 'Obtener Audio y Guía',
     deliverables: [
-      'Audio de calma guiado (.wav)',
+      'Pista instrumental estéreo de 4 min (.wav)',
       'PDF Manual Práctico + Diagramas + Tarjeta de Bolsillo (10 págs.)',
-      'Reproductor de audio guiado de 10 minutos en el navegador',
+      'Instrucciones escritas y reproductor web sin narración',
     ],
   },
 ];
@@ -479,7 +479,7 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
       return {
         code: 'CUADERNO 01',
         pages: '14 páginas imprimibles',
-        format: 'Ciclos 90/20 + Audio 40 Hz (.wav)',
+        format: 'Bloques de estudio + audio de 3 min (.wav)',
         icon: <Brain size={20} strokeWidth={1.7} />,
       };
     }
@@ -487,14 +487,14 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
       return {
         code: 'CUADERNO 02',
         pages: '25 páginas + Simulador web',
-        format: '50 reactivos + Hoja óptica + Soluciones',
+        format: '50 reactivos + Hoja de respuestas + Soluciones',
         icon: <FileText size={20} strokeWidth={1.7} />,
       };
     }
     return {
       code: 'CUADERNO 03',
-      pages: '10 páginas + Audio 10 min',
-      format: 'Respiración guiada + Tarjeta bolsillo',
+      pages: '10 páginas + audio de 4 min',
+      format: 'Pausa guiada por escrito + Tarjeta bolsillo',
       icon: <Shield size={20} strokeWidth={1.7} />,
     };
   };
@@ -662,7 +662,6 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
                 <div className="pack-footer">
                   <div className="pack-price-line">
                     <span className="pack-price">${product.priceMxn} MXN</span>
-                    <span className="pack-compare">${product.compareAtMxn}</span>
                   </div>
 
                   {isUnlocked ? (
@@ -802,7 +801,7 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
           loading="lazy"
         />
         <span>
-          <strong>Checkout oficial con Stripe + Descarga Directa:</strong> Paga de forma encriptada con tarjeta, Apple Pay o Google Pay; al confirmar regresas automáticamente aquí para descargar tu PDF y Audio WAV al instante. Lee nuestro <a href="/aviso-de-privacidad.html" target="_blank" rel="noreferrer">aviso de privacidad</a> y, si quieres acompañamiento 1 a 1, la Mentoría EXANI-UAA (4 sesiones, 10 lugares, $1,600 MXN) se acuerda por <a href="https://wa.me/524494959259" target="_blank" rel="noreferrer">WhatsApp</a>.
+          <strong>Pago único mediante Stripe.</strong> El acceso web dura 30 días en este navegador. Guarda los archivos para conservarlos después. Si la descarga falla, solicita ayuda sin volver a pagar. Consulta el <a href="/aviso-de-privacidad.html" target="_blank" rel="noreferrer">aviso de privacidad</a>.
         </span>
       </div>
 
@@ -832,12 +831,9 @@ export const StudyKitSection: React.FC<StudyKitSectionProps> = ({
 
             <div className="checkout-price-banner">
               <div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Pago único · Acceso instantáneo</div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Pago único · Acceso web durante 30 días en este navegador</div>
                 <div className="pack-price" style={{ fontSize: '26px' }}>
                   ${selectedProduct.priceMxn} MXN{' '}
-                  <span className="pack-compare" style={{ fontSize: '14px' }}>
-                    ${selectedProduct.compareAtMxn}
-                  </span>
                 </div>
               </div>
               <Unlock size={22} style={{ color: 'var(--gold-400)' }} />
