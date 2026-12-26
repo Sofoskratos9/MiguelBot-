@@ -10,6 +10,53 @@ interface IncomingMessage {
 
 const liveSearchCache = new Map<string, { expiresAt: number; text: string }>();
 
+// Protección de uso: el chat consume una clave de pago del servidor, así que se
+// limita por visitante y por tamaño. Los límites son amplios para un diagnóstico
+// normal (unos 70 mensajes cortos) y para grupos que comparten una red.
+const MAX_USER_CHARS = 4000;
+const MAX_TOTAL_CHARS = 200_000;
+const PER_MINUTE = 40;
+const PER_DAY = 1500;
+const usage = new Map<string, { minute: number; minuteCount: number; day: number; dayCount: number }>();
+
+const clientAddress = (req: ApiRequest): string => {
+  const forwarded = getHeader(req, 'x-real-ip') || getHeader(req, 'x-forwarded-for');
+  return (forwarded.split(',')[0] || 'desconocido').trim().slice(0, 64);
+};
+
+const allowRequest = (address: string, now = Date.now()): boolean => {
+  const minute = Math.floor(now / 60_000);
+  const day = Math.floor(now / 86_400_000);
+  if (usage.size > 5000) {
+    for (const [key, value] of usage) if (value.day !== day) usage.delete(key);
+    if (usage.size > 5000) usage.clear();
+  }
+  const entry = usage.get(address) || { minute, minuteCount: 0, day, dayCount: 0 };
+  if (entry.minute !== minute) {
+    entry.minute = minute;
+    entry.minuteCount = 0;
+  }
+  if (entry.day !== day) {
+    entry.day = day;
+    entry.dayCount = 0;
+  }
+  entry.minuteCount += 1;
+  entry.dayCount += 1;
+  usage.set(address, entry);
+  return entry.minuteCount <= PER_MINUTE && entry.dayCount <= PER_DAY;
+};
+
+const sameSite = (req: ApiRequest): boolean => {
+  const origin = getHeader(req, 'origin');
+  const host = (getHeader(req, 'x-forwarded-host') || getHeader(req, 'host')).toLowerCase();
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host.toLowerCase() === host;
+  } catch {
+    return false;
+  }
+};
+
 const fetchLiveOfficialContext = async (latestUserText: string): Promise<string> => {
   const tavilyKey = (process.env.TAVILY_API_KEY || '').trim();
   if (!tavilyKey || !latestUserText) return '';
@@ -102,6 +149,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  if (!sameSite(req)) {
+    return res.status(403).json({ error: 'Solicitud no permitida desde este origen.' });
+  }
+
+  if (!allowRequest(clientAddress(req))) {
+    return res.status(429).json({
+      error: 'Se alcanzó el límite de mensajes por ahora. Espera un minuto e intenta de nuevo.',
+    });
+  }
+
   const serverKey = getServerDeepSeekKey();
   const sessionKey = getHeader(req, 'x-deepseek-key').trim();
   const apiKey = serverKey || sessionKey;
@@ -126,8 +183,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     .slice(-80)
     .map((m) => ({
       role: m.role,
-      content: m.content.slice(0, 12000),
+      content: m.content.slice(0, m.role === 'user' ? MAX_USER_CHARS : 12000),
     }));
+
+  if (sanitizedMessages.reduce((total, m) => total + m.content.length, 0) > MAX_TOTAL_CHARS) {
+    return res.status(413).json({
+      error: 'La conversación es demasiado larga. Reinicia el diagnóstico para continuar.',
+    });
+  }
 
   if (sanitizedMessages.length === 0) {
     return res.status(400).json({ error: 'Debes enviar al menos un mensaje válido.' });
